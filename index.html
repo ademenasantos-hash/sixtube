@@ -509,7 +509,7 @@
       try {
         const [
           { initializeApp },
-          { getAuth, signInAnonymously, signInWithCustomToken },
+          { getAuth, signOut, signInAnonymously, signInWithCustomToken },
           { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot }
         ] = await Promise.all([
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
@@ -523,9 +523,11 @@
         firebaseAuthInstance = auth;
         db = getFirestore(app);
 
-        if (auth.currentUser && !auth.currentUser.isAnonymous && auth.currentUser.email) {
-          currentUser = auth.currentUser;
-        } else if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+        try {
+          await signOut(auth);
+        } catch (_) {}
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
           const cred = await signInWithCustomToken(auth, __initial_auth_token);
           currentUser = cred.user;
         } else {
@@ -632,8 +634,10 @@
           }
         }, () => {});
 
-        const sessionDoc = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'sixtube_session', 'active');
-        await setDoc(sessionDoc, { account: null, updatedAt: Date.now() }, { merge: true });
+        try {
+          const legacySessionDoc = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'sixtube_session', 'active');
+          await deleteDoc(legacySessionDoc);
+        } catch (_) {}
 
         const globalViewsDoc = doc(db, 'artifacts', appId, 'public', 'data', 'sixtube_stats', 'views');
         onSnapshot(globalViewsDoc, docSnap => {
@@ -672,14 +676,6 @@
         }, () => {});
       } catch (_) {}
     }
-
-    window.__persistSixtubeSession = async function (accountObj) {
-      if (!db || !currentUser || !firestoreOps) return;
-      try {
-        const sessionDoc = firestoreOps.doc(db, 'artifacts', appId, 'users', currentUser.uid, 'sixtube_session', 'active');
-        await firestoreOps.setDoc(sessionDoc, { account: accountObj || null, updatedAt: Date.now() });
-      } catch (_) {}
-    };
 
     window.__saveSixtubeAccountToCloud = async function (accountObj) {
       if (!accountObj || !accountObj.email) return;
@@ -3681,9 +3677,6 @@
             window.__setSixtubeFeedFilter('all', '');
           }
         }
-        if (!skipCloudSessionSync && typeof window.__persistSixtubeSession === 'function') {
-          window.__persistSixtubeSession(acc || null);
-        }
         if (typeof window.__renderSixtubeComments === 'function' && window.__sixtubeState) {
           window.__renderSixtubeComments(window.__sixtubeState.activeSceneId || 'volumetric_dog');
         }
@@ -4224,6 +4217,7 @@
       });
 
       // Render inicial de Sixtube en la página principal (siempre sin sesión iniciada)
+      window.__sixtubeCurrentUserAccount = null;
       applySignedInUser(null, true);
       window.__updateLiveBadgeCounter();
       window.__renderSixtubeSubscriptions();
