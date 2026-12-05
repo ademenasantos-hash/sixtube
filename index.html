@@ -1790,21 +1790,37 @@
           vidEl.style.opacity = '0.001';
           vidEl.style.pointerEvents = 'none';
           vidEl.style.zIndex = '1';
+          vidEl.style.transform = '';
         } else {
           vidEl.style.opacity = '1';
-          vidEl.style.pointerEvents = 'auto';
-          vidEl.style.zIndex = '5';
+          vidEl.style.pointerEvents = 'none';
+          vidEl.style.zIndex = '4';
         }
       }
 
       function syncExternalVideoPresentation() {
         const vidEl = getMediaVideoEl();
+        const wrapper = document.getElementById('playerCanvasWrapper');
+        if (wrapper) {
+          wrapper.style.zIndex = '6';
+          wrapper.style.pointerEvents = 'auto';
+        }
         if (!playerState.usingExternalVideo || !vidEl) {
           if (videoSphereGroup) videoSphereGroup.visible = false;
+          if (scene && THREE) {
+            scene.background = new THREE.Color(0x050609);
+            if (!scene.fog) scene.fog = new THREE.FogExp2(0x050609, 0.032);
+          }
+          if (renderer) renderer.setClearColor(0x050609, 1);
           return;
         }
         const isSpatialMode = playerState.dofMode === '3dof' || playerState.dofMode === '6dof';
         if (isSpatialMode && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked) {
+          if (scene && THREE) {
+            scene.fog = null;
+            scene.background = new THREE.Color(0x050609);
+          }
+          if (renderer) renderer.setClearColor(0x050609, 1);
           vidEl.style.filter = '';
           setVideoElementBackgroundMode(vidEl, true);
           videoSphereGroup.visible = true;
@@ -1814,7 +1830,15 @@
           }
         } else {
           if (videoSphereGroup) videoSphereGroup.visible = false;
+          if (scene) {
+            scene.fog = null;
+            scene.background = null;
+          }
+          if (renderer) renderer.setClearColor(0x000000, 0);
           setVideoElementBackgroundMode(vidEl, false);
+          if (!isSpatialMode) {
+            vidEl.style.transform = '';
+          }
           vidEl.style.filter = playerState.anaglyph3D ? 'url(#sixtubeAnaglyphFilter)' : '';
         }
       }
@@ -1869,16 +1893,20 @@
               INIT_TARGET.y - INIT_CAM_POS.y,
               INIT_TARGET.z - INIT_CAM_POS.z
             ).normalize();
-            const microRadius = 0.01;
+            const microRadius = 0.05;
+            controls.minDistance = 0.05;
+            controls.maxDistance = 0.05;
             controls.target.copy(eye).addScaledVector(forwardDir, microRadius);
             camera.position.copy(eye);
             controls.enableRotate = true;
             controls.enablePan = false;
             controls.enableZoom = false;
-            controls.rotateSpeed = -0.55;
+            controls.rotateSpeed = -0.65;
             controls.update();
           } else {
             setCameraToDefault();
+            controls.minDistance = 0.05;
+            controls.maxDistance = 50.0;
             controls.enableRotate = true;
             controls.enablePan = true;
             controls.enableZoom = true;
@@ -1921,6 +1949,8 @@
         externalVideoTexture.colorSpace = THREE.SRGBColorSpace;
         externalVideoTexture.minFilter = THREE.LinearFilter;
         externalVideoTexture.magFilter = THREE.LinearFilter;
+        externalVideoTexture.generateMipmaps = false;
+        externalVideoTexture.needsUpdate = true;
 
         const mat = new THREE.ShaderMaterial({
           uniforms: {
@@ -1950,15 +1980,17 @@
               }
             }
           `,
-          side: THREE.BackSide,
-          depthWrite: false
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          fog: false
         });
 
         if (!videoSphereMesh) {
-          const geo = new THREE.SphereGeometry(42, 64, 40);
+          const geo = new THREE.SphereGeometry(28, 64, 40);
           geo.scale(-1, 1, 1);
           videoSphereMesh = new THREE.Mesh(geo, mat);
-          videoSphereMesh.rotation.y = Math.PI / 2;
+          videoSphereMesh.rotation.y = -Math.PI / 2;
+          videoSphereMesh.frustumCulled = false;
           videoSphereGroup.add(videoSphereMesh);
         } else {
           if (videoSphereMesh.material) videoSphereMesh.material.dispose();
@@ -3150,7 +3182,8 @@
         scene.fog = new THREE.FogExp2(0x050609, 0.032);
 
         camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.05, 120);
-        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        renderer.setClearColor(0x050609, 1);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         wrapper.appendChild(renderer.domElement);
 
@@ -3444,6 +3477,24 @@
             if (externalVideoTexture && vEl && vEl.readyState >= 2) {
               externalVideoTexture.needsUpdate = true;
             }
+          } else if (playerState.usingExternalVideo && playerState.externalCorsBlocked && camera && controls) {
+            const vEl = getMediaVideoEl();
+            if (vEl) {
+              if (playerState.dofMode === '3dof' || playerState.dofMode === '6dof') {
+                const lookDir = new THREE.Vector3().subVectors(controls.target, camera.position).normalize();
+                const yawDeg = THREE.MathUtils.radToDeg(Math.atan2(-lookDir.x, -lookDir.z));
+                const pitchDeg = THREE.MathUtils.radToDeg(Math.asin(Math.max(-0.98, Math.min(0.98, lookDir.y))));
+                const panX = -(camera.position.x - INIT_CAM_POS.x) * 45;
+                const panY = (camera.position.y - INIT_CAM_POS.y) * 45;
+                const zoomScale = playerState.dofMode === '6dof'
+                  ? Math.max(0.75, Math.min(2.6, INIT_CAM_POS.z / Math.max(1.5, camera.position.z)))
+                  : 1.28;
+                vEl.style.transformOrigin = 'center center';
+                vEl.style.transform = `perspective(900px) scale(${zoomScale.toFixed(3)}) translate3d(${panX.toFixed(1)}px, ${panY.toFixed(1)}px, 0px) rotateX(${(-pitchDeg * 0.65).toFixed(2)}deg) rotateY(${(yawDeg * 0.65).toFixed(2)}deg)`;
+              } else {
+                vEl.style.transform = '';
+              }
+            }
           }
 
           const vidEl = getMediaVideoEl();
@@ -3612,7 +3663,18 @@
           vidEl.preload = 'metadata';
           vidEl.onloadedmetadata = () => syncExternalVideoDuration(vidEl, sceneObj);
           vidEl.ondurationchange = () => syncExternalVideoDuration(vidEl, sceneObj);
-          vidEl.onloadeddata = () => syncExternalVideoDuration(vidEl, sceneObj);
+          vidEl.onloadeddata = () => {
+            syncExternalVideoDuration(vidEl, sceneObj);
+            if (playerState.initialized && (playerState.dofMode === '3dof' || playerState.dofMode === '6dof') && !playerState.externalCorsBlocked) {
+              setupExternalVideoSphere(vidEl);
+              syncExternalVideoPresentation();
+            }
+          };
+          vidEl.oncanplay = () => {
+            if (externalVideoTexture && vidEl.readyState >= 2) {
+              externalVideoTexture.needsUpdate = true;
+            }
+          };
           vidEl.ontimeupdate = () => {
             if (!playerState.isScrubbing && Number.isFinite(vidEl.currentTime)) {
               playerState.elapsedTime = Math.min(activeDuration, vidEl.currentTime);
@@ -3657,9 +3719,8 @@
           if (vidEl.readyState >= 1) {
             syncExternalVideoDuration(vidEl, sceneObj);
           }
-          const wantsSpatial = String(sceneObj.format || '6dof').toLowerCase() !== '2dof';
-          if (wantsSpatial) {
-            await initThreePlayer();
+          await initThreePlayer();
+          if (String(sceneObj.format || '6dof').toLowerCase() !== '2dof') {
             setupExternalVideoSphere(vidEl);
           }
           applySceneEnvironmentMode(sceneObj);
@@ -3677,6 +3738,7 @@
             vidEl.style.filter = '';
             vidEl.style.opacity = '';
             vidEl.style.pointerEvents = '';
+            vidEl.style.transform = '';
             vidEl.classList.add('hidden');
           }
           const sceneDur = Number.isFinite(sceneObj.durationSec) && sceneObj.durationSec > 0 ? sceneObj.durationSec : 60.0;
