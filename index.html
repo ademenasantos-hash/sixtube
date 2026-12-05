@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es"
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1814,8 +1814,11 @@
           if (renderer) renderer.setClearColor(0x050609, 1);
           return;
         }
+        const activeSc = window.__getSixtubeSceneById(window.__sixtubeState.activeSceneId);
+        const ratioNow = (vidEl.videoWidth && vidEl.videoHeight) ? (vidEl.videoWidth / vidEl.videoHeight) : 0;
+        const is360Video = Boolean(activeSc && activeSc.isEquirectangular) || (ratioNow >= 1.85 && ratioNow <= 2.15);
         const isSpatialMode = playerState.dofMode === '3dof' || playerState.dofMode === '6dof';
-        const useSphereView = (isSpatialMode || playerState.dofMode === '2d') && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked;
+        const useSphereView = (isSpatialMode || (playerState.dofMode === '2d' && is360Video)) && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked;
         if (useSphereView) {
           if (scene && THREE) {
             scene.fog = null;
@@ -1891,7 +1894,7 @@
                 INIT_TARGET.z - INIT_CAM_POS.z
               ).normalize();
               const microRadius = 0.05;
-              camera.fov = 44;
+              camera.fov = 52;
               camera.updateProjectionMatrix();
               controls.minDistance = 0.05;
               controls.maxDistance = 0.05;
@@ -1975,6 +1978,9 @@
         externalVideoTexture.minFilter = THREE.LinearFilter;
         externalVideoTexture.magFilter = THREE.LinearFilter;
         externalVideoTexture.generateMipmaps = false;
+        if (renderer && renderer.capabilities) {
+          externalVideoTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1);
+        }
         externalVideoTexture.needsUpdate = true;
 
         const mat = new THREE.ShaderMaterial({
@@ -2014,7 +2020,7 @@
           const geo = new THREE.SphereGeometry(28, 64, 40);
           geo.scale(-1, 1, 1);
           videoSphereMesh = new THREE.Mesh(geo, mat);
-          videoSphereMesh.rotation.y = -Math.PI / 2;
+          videoSphereMesh.rotation.y = Math.PI;
           videoSphereMesh.frustumCulled = false;
           videoSphereGroup.add(videoSphereMesh);
         } else {
@@ -3509,13 +3515,10 @@
                 const lookDir = new THREE.Vector3().subVectors(controls.target, camera.position).normalize();
                 const yawDeg = THREE.MathUtils.radToDeg(Math.atan2(-lookDir.x, -lookDir.z));
                 const pitchDeg = THREE.MathUtils.radToDeg(Math.asin(Math.max(-0.98, Math.min(0.98, lookDir.y))));
-                const panX = -(camera.position.x - INIT_CAM_POS.x) * 45;
-                const panY = (camera.position.y - INIT_CAM_POS.y) * 45;
-                const zoomScale = playerState.dofMode === '6dof'
-                  ? Math.max(0.75, Math.min(2.6, INIT_CAM_POS.z / Math.max(1.5, camera.position.z)))
-                  : 1.28;
+                const panX = -(camera.position.x - INIT_CAM_POS.x) * 60;
+                const panY = (camera.position.y - INIT_CAM_POS.y) * 60;
                 vEl.style.transformOrigin = 'center center';
-                vEl.style.transform = `perspective(900px) scale(${zoomScale.toFixed(3)}) translate3d(${panX.toFixed(1)}px, ${panY.toFixed(1)}px, 0px) rotateX(${(-pitchDeg * 0.65).toFixed(2)}deg) rotateY(${(yawDeg * 0.65).toFixed(2)}deg)`;
+                vEl.style.transform = `scale(1.15) translate3d(${(panX - yawDeg * 1.4).toFixed(1)}px, ${(panY + pitchDeg * 1.4).toFixed(1)}px, 0px)`;
               } else {
                 vEl.style.transform = '';
               }
@@ -4016,11 +4019,12 @@
       let pendingUploadedFile = null;
       let pendingUploadedUrl = null;
       let pendingUploadedDurationSec = 60.0;
+      let pendingUploadedMeta = { durationSec: 60.0, width: 0, height: 0, isEquirectangular: false };
 
-      function probeMediaDuration(file) {
+      function probeMediaMetadata(file) {
         return new Promise(resolve => {
           if (!file) {
-            resolve(60.0);
+            resolve({ durationSec: 60.0, width: 0, height: 0, isEquirectangular: false });
             return;
           }
           const tempUrl = URL.createObjectURL(file);
@@ -4028,12 +4032,16 @@
           tempVid.preload = 'metadata';
           tempVid.onloadedmetadata = () => {
             const d = Number.isFinite(tempVid.duration) && tempVid.duration > 0 ? tempVid.duration : 60.0;
+            const w = Number(tempVid.videoWidth) || 0;
+            const h = Number(tempVid.videoHeight) || 0;
+            const ratio = h > 0 ? w / h : 0;
+            const isEquirectangular = ratio >= 1.85 && ratio <= 2.15;
             URL.revokeObjectURL(tempUrl);
-            resolve(d);
+            resolve({ durationSec: d, width: w, height: h, isEquirectangular });
           };
           tempVid.onerror = () => {
             URL.revokeObjectURL(tempUrl);
-            resolve(60.0);
+            resolve({ durationSec: 60.0, width: 0, height: 0, isEquirectangular: false });
           };
           tempVid.src = tempUrl;
         });
@@ -4049,10 +4057,13 @@
           return;
         }
         pendingUploadedFile = file;
-        const dur = await probeMediaDuration(file);
-        pendingUploadedDurationSec = dur;
+        const meta = await probeMediaMetadata(file);
+        pendingUploadedMeta = meta;
+        pendingUploadedDurationSec = meta.durationSec;
         if (hint) {
-          hint.textContent = `Archivo listo: ${file.name} · Duración detectada: ${formatDurationClock(dur)}`;
+          const resTxt = meta.width && meta.height ? ` · ${meta.width}x${meta.height}` : '';
+          const typeTxt = meta.isEquirectangular ? ' · 360° detectado' : '';
+          hint.textContent = `Archivo listo: ${file.name} · ${formatDurationClock(meta.durationSec)}${resTxt}${typeTxt}`;
         }
       });
 
@@ -4104,12 +4115,16 @@
             finalStoragePath = uploaded?.storagePath || null;
           }
 
+          const resolvedFormat = fmt === '2dof' && pendingUploadedMeta.isEquirectangular ? '3dof' : fmt;
           const newScene = {
             id: sceneId,
             title,
             channel: curUser.name,
             channelId: window.__sixtubeActiveUserChannelId,
-            format: fmt,
+            format: resolvedFormat,
+            isEquirectangular: Boolean(pendingUploadedMeta.isEquirectangular),
+            videoWidth: pendingUploadedMeta.width || 0,
+            videoHeight: pendingUploadedMeta.height || 0,
             duration: formatDurationClock(durSec),
             durationSec: durSec,
             mediaUrl: finalMediaUrl,
@@ -4119,7 +4134,7 @@
             isBuiltIn: false,
             isLive: false,
             accent: 'from-sky-600/40 via-purple-600/25 to-slate-900',
-            description: description || `Vídeo en formato ${formatFormatBadge(fmt)} publicado por ${curUser.name}`,
+            description: description || `Vídeo en formato ${formatFormatBadge(resolvedFormat)} publicado por ${curUser.name}`,
             createdAt: Date.now()
           };
 
