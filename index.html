@@ -95,7 +95,7 @@
         <!-- Visor Volumétrico 16:9 -->
         <div id="playerViewportFrame" class="relative w-full aspect-video max-h-[68vh] rounded-2xl overflow-hidden bg-[#050609] border border-white/15 shadow-2xl">
           <div id="playerCanvasWrapper" class="absolute inset-0 w-full h-full"></div>
-          <video id="uploadedMediaVideo" crossorigin="anonymous" playsinline class="hidden absolute inset-0 w-full h-full object-contain bg-black z-[5]"></video>
+          <video id="uploadedMediaVideo" playsinline class="hidden absolute inset-0 w-full h-full object-contain bg-black z-[5]"></video>
 
           <!-- Pantalla de carga -->
           <div id="playerLoaderOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-[#050609] z-20 gap-2.5">
@@ -1111,13 +1111,13 @@
 
       window.__ensureUserChannelRecord = function (acc) {
         if (!acc) return null;
-        return { id: 'ch_' + (acc.email || acc.name).toLowerCase().replace(/[^a-z0-9]/g, '_'), name: acc.name };
+        return { id: 'ch_' + String(acc.email || acc.name || 'user').toLowerCase().replace(/[^a-z0-9]/g, '_'), name: acc.name || 'Usuario' };
       };
 
       function normalizeChannelKey(sceneObj) {
         if (!sceneObj) return 'ch_sixtube_lab';
         if (sceneObj.channelId) return sceneObj.channelId;
-        return 'ch_' + (sceneObj.channel || 'canal').toLowerCase().replace(/[^a-z0-9]/g, '_');
+        return 'ch_' + String(sceneObj.channel || 'canal').toLowerCase().replace(/[^a-z0-9]/g, '_');
       }
 
       function formatDurationClock(sec) {
@@ -1128,7 +1128,7 @@
       }
 
       function formatFormatBadge(fmt) {
-        const f = (fmt || '6dof').toLowerCase();
+        const f = String(fmt || '6dof').toLowerCase();
         if (f === '2dof') return 'Video Normal';
         if (f === '3dof') return '3DoF';
         return '6DoF';
@@ -1174,7 +1174,7 @@
           return;
         }
         listEl.innerHTML = subs.map(sub => {
-          const initials = (sub.channelName || 'CH').slice(0, 2).toUpperCase();
+          const initials = String(sub.channelName || 'CH').slice(0, 2).toUpperCase();
           return (
             '<button type="button" data-open-sub-channel="' + sub.channelId + '" class="w-full px-3 py-1.5 rounded-xl hover:bg-[#222222] text-xs text-gray-200 flex items-center gap-2 text-left transition cursor-pointer">' +
               '<span class="w-5 h-5 rounded-full bg-sky-500/20 text-sky-300 flex items-center justify-center text-[10px] font-bold shrink-0">' + initials + '</span>' +
@@ -1206,7 +1206,7 @@
 
         let list = getAllScenes();
         const filter = window.__sixtubeState.feedFilter;
-        const q = (window.__sixtubeState.searchQuery || '').trim().toLowerCase();
+        const q = String(window.__sixtubeState.searchQuery || '').trim().toLowerCase();
 
         if (filter === 'live') {
           list = list.filter(s => Boolean(s.isLive));
@@ -1225,8 +1225,8 @@
 
         if (q) {
           list = list.filter(s =>
-            (s.title || '').toLowerCase().includes(q) ||
-            (s.channel || '').toLowerCase().includes(q)
+            String(s.title || '').toLowerCase().includes(q) ||
+            String(s.channel || '').toLowerCase().includes(q)
           );
         }
 
@@ -1404,7 +1404,7 @@
         const isMine = Boolean(window.__sixtubeActiveUserChannelId && targetChannelId === window.__sixtubeActiveUserChannelId);
         const matchingVideos = getAllScenes().filter(s => normalizeChannelKey(s) === targetChannelId);
         const resolvedName = channelDisplayName || (matchingVideos[0] && matchingVideos[0].channel) || 'Canal 6DoF';
-        const initials = resolvedName.slice(0, 2).toUpperCase();
+        const initials = String(resolvedName || 'CH').slice(0, 2).toUpperCase();
 
         window.__viewedChannelContext = {
           channelId: targetChannelId,
@@ -1704,7 +1704,7 @@
       }
 
       function getAllowedModesForFormat(fmt) {
-        const f = (fmt || '6dof').toLowerCase();
+        const f = String(fmt || '6dof').toLowerCase();
         if (f === '2dof') return ['2d'];
         if (f === '3dof') return ['2d', '3dof'];
         return ['2d', '3dof', '6dof'];
@@ -3739,9 +3739,9 @@
           window.__openSixtubeAuthModal();
           return;
         }
-        const title = (document.getElementById('uploadTitleInput')?.value || '').trim();
-        const fmt = (document.getElementById('uploadFormatSelect')?.value || '6dof').toLowerCase();
-        const description = (document.getElementById('uploadDescInput')?.value || '').trim();
+        const title = String(document.getElementById('uploadTitleInput')?.value || '').trim();
+        const fmt = String(document.getElementById('uploadFormatSelect')?.value || '6dof').toLowerCase();
+        const description = String(document.getElementById('uploadDescInput')?.value || '').trim();
         if (!title) return;
 
         const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
@@ -3847,9 +3847,10 @@
         const sideSec = document.getElementById('sideMyChannelSection');
 
         if (acc) {
-          const initials = acc.name.slice(0, 2).toUpperCase();
+          const safeName = String(acc.name || acc.email || 'Usuario');
+          const initials = safeName.slice(0, 2).toUpperCase();
           if (headerAvatar) headerAvatar.textContent = initials;
-          if (headerLabel) headerLabel.textContent = acc.name;
+          if (headerLabel) headerLabel.textContent = safeName;
           if (uploadBtn) { uploadBtn.classList.remove('hidden'); uploadBtn.classList.add('inline-flex'); }
           if (sideLibSec) { sideLibSec.classList.remove('hidden'); sideLibSec.classList.add('flex'); }
           if (sideSubSec) { sideSubSec.classList.remove('hidden'); sideSubSec.classList.add('flex'); }
@@ -3860,12 +3861,12 @@
           if (sideSec) { sideSec.classList.remove('hidden'); sideSec.classList.add('flex'); }
           const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
           setTxt('sideMyChannelAvatar', initials);
-          setTxt('sideMyChannelName', acc.name);
+          setTxt('sideMyChannelName', safeName);
           setTxt('channelViewMyChannelAvatar', initials);
-          setTxt('channelViewMyChannelName', acc.name);
+          setTxt('channelViewMyChannelName', safeName);
           setTxt('authProfileBigAvatar', initials);
-          setTxt('authProfileName', acc.name);
-          setTxt('authProfileEmail', acc.email);
+          setTxt('authProfileName', safeName);
+          setTxt('authProfileEmail', acc.email || '');
 
           const commentAvatar = document.getElementById('commentComposerAvatar');
           if (commentAvatar) commentAvatar.textContent = initials;
@@ -3941,14 +3942,14 @@
 
       signInForm?.addEventListener('submit', e => {
         e.preventDefault();
-        const email = (document.getElementById('signInEmailInput')?.value || '').trim().toLowerCase();
+        const email = String(document.getElementById('signInEmailInput')?.value || '').trim().toLowerCase();
         const pass = document.getElementById('signInPassInput')?.value || '';
         const errBox = document.getElementById('signInErrorBox');
         if (!email || !pass) {
           if (errBox) { errBox.textContent = 'Introduce tu correo electrónico y contraseña.'; errBox.classList.remove('hidden'); }
           return;
         }
-        const found = getAccounts().find(a => a.email === email);
+        const found = getAccounts().find(a => String(a.email || '').trim().toLowerCase() === email);
         if (!found) {
           if (errBox) { errBox.textContent = 'No existe ninguna cuenta con ese correo. Pulsa «Registrarte».'; errBox.classList.remove('hidden'); }
           return;
@@ -3964,8 +3965,8 @@
 
       registerForm?.addEventListener('submit', async e => {
         e.preventDefault();
-        const name = (document.getElementById('regNameInput')?.value || '').trim();
-        const email = (document.getElementById('regEmailInput')?.value || '').trim().toLowerCase();
+        const name = String(document.getElementById('regNameInput')?.value || '').trim();
+        const email = String(document.getElementById('regEmailInput')?.value || '').trim().toLowerCase();
         const pass = document.getElementById('regPassInput')?.value || '';
         const pass2 = document.getElementById('regPassConfirmInput')?.value || '';
         const errBox = document.getElementById('registerErrorBox');
@@ -3979,7 +3980,7 @@
           return;
         }
         const accounts = getAccounts();
-        if (accounts.some(a => a.email === email)) {
+        if (accounts.some(a => String(a.email || '').trim().toLowerCase() === email)) {
           if (errBox) { errBox.textContent = 'Ese correo ya está registrado. Inicia sesión.'; errBox.classList.remove('hidden'); }
           return;
         }
@@ -4108,7 +4109,7 @@
         }
 
         listEl.innerHTML = msgs.map(m => {
-          const initials = (m.author || 'ES').slice(0, 2).toUpperCase();
+          const initials = String(m.author || 'ES').slice(0, 2).toUpperCase();
           return (
             '<div class="flex items-start gap-2.5 px-3 py-2 rounded-xl bg-[#121212] border border-white/5">' +
               '<span class="w-6 h-6 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center text-[10px] font-bold shrink-0">' + initials + '</span>' +
@@ -4133,7 +4134,7 @@
           return;
         }
         const inputEl = document.getElementById('liveChatInput');
-        const text = (inputEl?.value || '').trim();
+        const text = String(inputEl?.value || '').trim();
         if (!text) return;
         const sceneId = window.__sixtubeState.activeSceneId || 'live_university_lecture';
         const now = new Date();
@@ -4168,7 +4169,7 @@
         if (badgeEl) badgeEl.textContent = String(items.length);
 
         const activeUser = window.__sixtubeCurrentUserAccount || null;
-        const activeUserEmail = activeUser && activeUser.email ? activeUser.email.toLowerCase() : null;
+        const activeUserEmail = activeUser && activeUser.email ? String(activeUser.email).toLowerCase() : null;
         const sceneObj = window.__getSixtubeSceneById(sceneId);
         const isOwnVideo = Boolean(
           activeUser &&
@@ -4184,10 +4185,10 @@
         }
 
         listEl.innerHTML = items.map(c => {
-          const initials = (c.author || 'US').slice(0, 2).toUpperCase();
+          const initials = String(c.author || 'US').slice(0, 2).toUpperCase();
           const isOwnComment = Boolean(
             activeUser &&
-            ((c.authorEmail && c.authorEmail.toLowerCase() === activeUserEmail) ||
+            ((c.authorEmail && String(c.authorEmail).toLowerCase() === activeUserEmail) ||
              (!c.authorEmail && c.author === activeUser.name))
           );
           const canDelete = isOwnComment || isOwnVideo;
@@ -4197,10 +4198,10 @@
           const repliesHtml = replies.length > 0
             ? '<div class="mt-2.5 pl-3 border-l-2 border-white/10 flex flex-col gap-2">' +
                 replies.map(rep => {
-                  const repInitials = (rep.author || 'US').slice(0, 2).toUpperCase();
+                  const repInitials = String(rep.author || 'US').slice(0, 2).toUpperCase();
                   const isOwnReply = Boolean(
                     activeUser &&
-                    ((rep.authorEmail && rep.authorEmail.toLowerCase() === activeUserEmail) ||
+                    ((rep.authorEmail && String(rep.authorEmail).toLowerCase() === activeUserEmail) ||
                      (!rep.authorEmail && rep.author === activeUser.name))
                   );
                   const canDeleteReply = isOwnReply || isOwnVideo;
@@ -4297,7 +4298,7 @@
             }
             const cid = form.getAttribute('data-reply-form');
             const textarea = form.querySelector('textarea');
-            const replyText = (textarea?.value || '').trim();
+            const replyText = String(textarea?.value || '').trim();
             if (!replyText) return;
 
             const parent = (getAllComments()[sceneId] || []).find(x => x.id === cid);
@@ -4327,11 +4328,11 @@
               openAuthModal();
               return;
             }
-            const [cid, rid] = (btn.getAttribute('data-reply-like') || '').split('::');
+            const [cid, rid] = String(btn.getAttribute('data-reply-like') || '').split('::');
             const parent = (getAllComments()[sceneId] || []).find(x => x.id === cid);
             const rep = parent && Array.isArray(parent.replies) ? parent.replies.find(r => r.id === rid) : null;
             if (rep) {
-              const emailKey = (curUser.email || '').toLowerCase();
+              const emailKey = String(curUser.email || '').toLowerCase();
               if (!Array.isArray(rep.likedBy)) rep.likedBy = [];
               const pos = rep.likedBy.indexOf(emailKey);
               if (pos === -1) {
@@ -4351,13 +4352,13 @@
           btn.addEventListener('click', async () => {
             const curUser = window.__sixtubeCurrentUserAccount;
             if (!curUser) return;
-            const [cid, rid] = (btn.getAttribute('data-reply-del') || '').split('::');
+            const [cid, rid] = String(btn.getAttribute('data-reply-del') || '').split('::');
             const parent = (getAllComments()[sceneId] || []).find(x => x.id === cid);
             if (!parent || !Array.isArray(parent.replies)) return;
             const target = parent.replies.find(r => r.id === rid);
             if (!target) return;
-            const curEmail = curUser.email ? curUser.email.toLowerCase() : null;
-            const ownsReply = (target.authorEmail && target.authorEmail.toLowerCase() === curEmail) || (!target.authorEmail && target.author === curUser.name);
+            const curEmail = curUser.email ? String(curUser.email).toLowerCase() : null;
+            const ownsReply = (target.authorEmail && String(target.authorEmail).toLowerCase() === curEmail) || (!target.authorEmail && target.author === curUser.name);
             if (!ownsReply && !isOwnVideo) return;
             parent.replies = parent.replies.filter(r => r.id !== rid);
             await window.__saveSixtubeCommentToCloud(sceneId, parent);
@@ -4377,7 +4378,7 @@
             const cid = btn.getAttribute('data-comment-like');
             const item = (getAllComments()[sceneId] || []).find(x => x.id === cid);
             if (item) {
-              const emailKey = (curUser.email || '').toLowerCase();
+              const emailKey = String(curUser.email || '').toLowerCase();
               if (!Array.isArray(item.likedBy)) item.likedBy = [];
               const pos = item.likedBy.indexOf(emailKey);
               if (pos === -1) {
@@ -4400,8 +4401,8 @@
             const cid = btn.getAttribute('data-comment-del');
             const target = (getAllComments()[sceneId] || []).find(x => x.id === cid);
             if (!target) return;
-            const curEmail = curUser.email ? curUser.email.toLowerCase() : null;
-            const ownsComment = (target.authorEmail && target.authorEmail.toLowerCase() === curEmail) || (!target.authorEmail && target.author === curUser.name);
+            const curEmail = curUser.email ? String(curUser.email).toLowerCase() : null;
+            const ownsComment = (target.authorEmail && String(target.authorEmail).toLowerCase() === curEmail) || (!target.authorEmail && target.author === curUser.name);
             if (!ownsComment && !isOwnVideo) return;
             await window.__deleteSixtubeCommentFromCloud(sceneId, cid);
             window.__renderSixtubeComments(sceneId);
@@ -4427,7 +4428,7 @@
         }
         const sceneId = window.__sixtubeState.activeSceneId || 'volumetric_dog';
         const textEl = document.getElementById('commentTextInput');
-        const text = (textEl?.value || '').trim();
+        const text = String(textEl?.value || '').trim();
         if (!text) return;
 
         const newComment = {
