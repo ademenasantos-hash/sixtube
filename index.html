@@ -3304,11 +3304,14 @@
           } else if (playerState.usingExternalVideo && vidEl) {
             if (!playerState.isScrubbing) {
               playerState.elapsedTime = Math.min(activeDuration, vidEl.currentTime || 0);
-              if (vidEl.ended || playerState.elapsedTime >= activeDuration - 0.05) {
+              if (vidEl.ended || (activeDuration > 0 && playerState.elapsedTime >= activeDuration - 0.05 && vidEl.paused)) {
                 playerState.elapsedTime = activeDuration;
                 playerState.isPlaying = false;
                 const ppBtn = document.getElementById('playerPlayPauseBtn');
                 if (ppBtn) ppBtn.textContent = '↺';
+                const endedLbl = document.getElementById('videoEndedLabel');
+                const tI18n = I18N[playerState.lang] || I18N.es;
+                if (endedLbl) endedLbl.textContent = `${tI18n.ended} (${formatDurationClock(activeDuration)})`;
                 document.getElementById('videoEndedOverlay')?.classList.remove('hidden');
               }
             }
@@ -3467,6 +3470,17 @@
               syncScrubberUI();
             }
           };
+          vidEl.onended = () => {
+            playerState.elapsedTime = activeDuration;
+            playerState.isPlaying = false;
+            const ppBtn = document.getElementById('playerPlayPauseBtn');
+            if (ppBtn) ppBtn.textContent = '↺';
+            const endedLbl = document.getElementById('videoEndedLabel');
+            const tI18n = I18N[playerState.lang] || I18N.es;
+            if (endedLbl) endedLbl.textContent = `${tI18n.ended} (${formatDurationClock(activeDuration)})`;
+            syncScrubberUI();
+            document.getElementById('videoEndedOverlay')?.classList.remove('hidden');
+          };
           vidEl.src = sceneObj.mediaUrl;
           vidEl.currentTime = 0;
           vidEl.muted = playerState.isMuted;
@@ -3568,7 +3582,7 @@
         document.getElementById('videoEndedOverlay')?.classList.add('hidden');
         const vidEl = getMediaVideoEl();
         if (playerState.usingExternalVideo && vidEl) {
-          vidEl.currentTime = 0;
+          try { vidEl.currentTime = 0; } catch (_) {}
           vidEl.play().catch(() => {});
         } else {
           ensureSpatialAudio();
