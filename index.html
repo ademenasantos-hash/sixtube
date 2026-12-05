@@ -95,7 +95,7 @@
         <!-- Visor Volumétrico 16:9 -->
         <div id="playerViewportFrame" class="relative w-full aspect-video max-h-[68vh] rounded-2xl overflow-hidden bg-[#050609] border border-white/15 shadow-2xl">
           <div id="playerCanvasWrapper" class="absolute inset-0 w-full h-full"></div>
-          <video id="uploadedMediaVideo" playsinline class="hidden absolute inset-0 w-full h-full object-contain bg-black z-[5]"></video>
+          <video id="uploadedMediaVideo" crossorigin="anonymous" playsinline class="hidden absolute inset-0 w-full h-full object-contain bg-black z-[5]"></video>
 
           <!-- Pantalla de carga -->
           <div id="playerLoaderOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-[#050609] z-20 gap-2.5">
@@ -267,7 +267,10 @@
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 id="watchVideoTitle" class="text-base sm:text-xl font-bold text-white">Escena de Perros en la Pradera</h1>
-              <p id="watchVideoMeta" class="text-xs text-[#aaaaaa] mt-1">Sixtube Lab · 0 visualizaciones · Captura volumétrica 60 FPS</p>
+              <p id="watchVideoMeta" class="text-xs text-[#aaaaaa] mt-1 flex flex-wrap items-center gap-1.5">
+                <button id="watchUploaderLinkBtn" type="button" class="font-semibold text-sky-400 hover:text-sky-300 hover:underline transition cursor-pointer">Sixtube Lab</button>
+                <span id="watchVideoMetaRest">· 0 visualizaciones · Captura volumétrica 60 FPS</span>
+              </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
@@ -324,7 +327,10 @@
               <p id="channelViewMyChannelSubtitle" class="text-xs text-[#aaaaaa]">Creador volumétrico en Sixtube 6DoF</p>
             </div>
           </div>
-          <button id="backFromChannelBtn" type="button" class="px-4 py-2 rounded-full bg-[#272727] hover:bg-[#383838] text-xs font-semibold text-white cursor-pointer">← Volver al inicio</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="channelViewSubscribeBtn" type="button" class="hidden px-4 py-2 rounded-full bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition cursor-pointer">＋ Suscribirse</button>
+            <button id="backFromChannelBtn" type="button" class="px-4 py-2 rounded-full bg-[#272727] hover:bg-[#383838] text-xs font-semibold text-white cursor-pointer">← Volver al inicio</button>
+          </div>
         </div>
 
         <h3 id="channelViewVideosHeading" class="text-sm font-bold text-white">Vídeos subidos en tu canal</h3>
@@ -411,10 +417,24 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 border-t border-white/10 pt-3">
+        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-3">
           <button id="openMyChannelFromModalBtn" type="button" class="px-4 py-2 rounded-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs cursor-pointer">📺 Ver mi canal</button>
           <button id="closeProfilePanelBtn" type="button" class="px-4 py-2 rounded-full bg-[#272727] hover:bg-[#383838] text-gray-200 font-semibold text-xs cursor-pointer">Cerrar</button>
           <button id="signOutAccountBtn" type="button" class="px-4 py-2 rounded-full bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/30 font-semibold text-xs cursor-pointer">Cerrar sesión</button>
+        </div>
+
+        <div class="flex flex-col gap-2.5 border-t border-white/10 pt-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] text-[#aaaaaa]">Zona de peligro:</span>
+            <button id="deleteAccountPromptBtn" type="button" class="px-3.5 py-1.5 rounded-full bg-rose-600/25 hover:bg-rose-600/40 text-rose-300 border border-rose-500/40 font-semibold text-xs transition cursor-pointer">🗑️ Eliminar cuenta</button>
+          </div>
+          <div id="deleteAccountConfirmBox" class="hidden flex-col gap-2.5 p-3 rounded-xl bg-rose-950/40 border border-rose-500/40">
+            <p class="text-[11px] text-rose-200 leading-relaxed">¿Seguro que quieres eliminar tu cuenta de forma permanente? Se borrarán tu usuario, tu biblioteca (guardados, me gusta, suscripciones) y los vídeos publicados en tu canal.</p>
+            <div class="flex items-center justify-end gap-2">
+              <button id="cancelDeleteAccountBtn" type="button" class="px-3 py-1 rounded-full bg-[#272727] hover:bg-[#383838] text-xs font-semibold text-gray-200 cursor-pointer">Cancelar</button>
+              <button id="confirmDeleteAccountBtn" type="button" class="px-3.5 py-1 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">Sí, eliminar mi cuenta</button>
+            </div>
+          </div>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] text-[#aaaaaa]">
@@ -469,9 +489,7 @@
   <!-- Notificación Toast flotante -->
   <div id="sixtubeToast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-[#1e2533] border border-sky-400/40 text-xs font-semibold text-white shadow-2xl"></div>
 
-  <!-- Punto de control guardado: prueba1 (clase universitaria en directo, discurso hablado del profesor, sin barra de reproducción en directo, sin guardar en directo, chat en directo sobre el nombre del vídeo y visibilidad exclusiva en En directo) -->
-
-  <!-- MÓDULO 1: Persistencia en la nube (Firestore) estilo YouTube -->
+  <!-- MÓDULO 1: Persistencia en la nube (Firestore + Storage) estilo YouTube -->
   <script type="module">
     const EXTERNAL_FIREBASE_CONFIG = {
       apiKey: "AIzaSyCYqgiTtUIkyLB9WKn-qF07CZbuKqEmIxc",
@@ -484,9 +502,11 @@
 
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'sixtube-6dof-prod';
     let db = null;
+    let storage = null;
     let firebaseAuthInstance = null;
     let currentUser = null;
     let firestoreOps = null;
+    let storageOps = null;
 
     window.__sixtubeCloudAccounts = [];
     window.__sixtubeCloudComments = {};
@@ -510,18 +530,22 @@
         const [
           { initializeApp },
           { getAuth, setPersistence, inMemoryPersistence, signOut, signInAnonymously, signInWithCustomToken },
-          { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot }
+          { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot },
+          { getStorage, ref, uploadBytes, getDownloadURL, deleteObject }
         ] = await Promise.all([
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
-          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js")
         ]);
 
         firestoreOps = { doc, getDoc, setDoc, deleteDoc, collection, onSnapshot };
+        storageOps = { ref, uploadBytes, getDownloadURL, deleteObject };
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         firebaseAuthInstance = auth;
         db = getFirestore(app);
+        storage = getStorage(app, firebaseConfig.storageBucket ? `gs://${firebaseConfig.storageBucket}` : undefined);
 
         try {
           await setPersistence(auth, inMemoryPersistence);
@@ -556,6 +580,9 @@
                 .map(s => [s.id, { mediaUrl: s.mediaUrl, fileName: s.fileName, durationSec: s.durationSec, duration: s.duration }])
             );
             window.__sixtubeState.customScenes = loaded.map(sc => {
+              if (sc.mediaUrl && !String(sc.mediaUrl).startsWith('blob:')) {
+                return sc;
+              }
               const local = localBlobs.get(sc.id);
               return local ? { ...sc, ...local } : sc;
             });
@@ -727,6 +754,22 @@
       } catch (_) {}
     }
 
+    window.__uploadSixtubeVideoFile = async function (sceneId, file) {
+      if (!file) return { mediaUrl: null, storagePath: null };
+      if (!storage || !storageOps) {
+        return {
+          mediaUrl: URL.createObjectURL(file),
+          storagePath: null
+        };
+      }
+      const safeName = String(file.name || 'video.mp4').replace(/[^a-zA-Z0-9._-]/g, '_');
+      const storagePath = `artifacts/${appId}/public/videos/${sceneId}_${Date.now()}_${safeName}`;
+      const fileRef = storageOps.ref(storage, storagePath);
+      await storageOps.uploadBytes(fileRef, file, { contentType: file.type || 'video/mp4' });
+      const mediaUrl = await storageOps.getDownloadURL(fileRef);
+      return { mediaUrl, storagePath };
+    };
+
     window.__saveSixtubeAccountToCloud = async function (accountObj) {
       if (!accountObj || !accountObj.email) return;
       const idx = window.__sixtubeCloudAccounts.findIndex(a => a.email === accountObj.email);
@@ -736,6 +779,36 @@
       try {
         const accDoc = firestoreOps.doc(db, 'artifacts', appId, 'public', 'data', 'sixtube_accounts', sanitizeDocKey(accountObj.email));
         await firestoreOps.setDoc(accDoc, accountObj);
+      } catch (_) {}
+    };
+
+    window.__deleteSixtubeAccountFromCloud = async function (accountObj) {
+      if (!accountObj || !accountObj.email) return;
+      const normalizedEmail = String(accountObj.email).trim().toLowerCase();
+      const emailKey = sanitizeDocKey(normalizedEmail);
+      const userChannelId = 'ch_' + normalizedEmail.replace(/[^a-z0-9]/g, '_');
+
+      window.__sixtubeCloudAccounts = (window.__sixtubeCloudAccounts || []).filter(
+        a => String(a.email || '').trim().toLowerCase() !== normalizedEmail
+      );
+
+      if (window.__sixtubeState && Array.isArray(window.__sixtubeState.customScenes)) {
+        const ownScenes = window.__sixtubeState.customScenes.filter(s => s.channelId === userChannelId);
+        for (const sc of ownScenes) {
+          if (typeof window.__deleteSixtubeScene === 'function') {
+            await window.__deleteSixtubeScene(sc.id);
+          }
+        }
+      }
+
+      if (!db || !currentUser || !firestoreOps) return;
+      try {
+        const accDoc = firestoreOps.doc(db, 'artifacts', appId, 'public', 'data', 'sixtube_accounts', emailKey);
+        await firestoreOps.deleteDoc(accDoc);
+      } catch (_) {}
+      try {
+        const userLibDoc = firestoreOps.doc(db, 'artifacts', appId, 'public', 'data', 'sixtube_user_library', emailKey);
+        await firestoreOps.deleteDoc(userLibDoc);
       } catch (_) {}
     };
 
@@ -822,18 +895,30 @@
     };
 
     window.__saveNewSixtubeScene = async function (sceneObj) {
-      if (window.__sixtubeState) window.__sixtubeState.customScenes.unshift(sceneObj);
+      const safeScene = {
+        ...sceneObj,
+        mediaUrl: sceneObj.mediaUrl && !String(sceneObj.mediaUrl).startsWith('blob:') ? sceneObj.mediaUrl : null,
+        storagePath: sceneObj.storagePath || null
+      };
+      if (window.__sixtubeState) {
+        const existingIdx = window.__sixtubeState.customScenes.findIndex(s => s.id === sceneObj.id);
+        if (existingIdx === -1) window.__sixtubeState.customScenes.unshift(sceneObj);
+        else window.__sixtubeState.customScenes[existingIdx] = sceneObj;
+      }
       if (typeof window.__updateLiveBadgeCounter === 'function') window.__updateLiveBadgeCounter();
       if (typeof window.__renderSixtubeHomeGrid === 'function') window.__renderSixtubeHomeGrid();
       if (!db || !currentUser || !firestoreOps) return;
       try {
-        const { mediaUrl, ...cloudSafeScene } = sceneObj;
         const sceneDoc = firestoreOps.doc(db, 'artifacts', appId, 'public', 'data', 'sixtube_scenes', sceneObj.id);
-        await firestoreOps.setDoc(sceneDoc, cloudSafeScene);
+        await firestoreOps.setDoc(sceneDoc, safeScene);
       } catch (_) {}
     };
 
     window.__deleteSixtubeScene = async function (sceneId) {
+      const targetScene = window.__sixtubeState && Array.isArray(window.__sixtubeState.customScenes)
+        ? window.__sixtubeState.customScenes.find(s => s.id === sceneId)
+        : null;
+
       if (window.__sixtubeState) {
         window.__sixtubeState.customScenes = window.__sixtubeState.customScenes.filter(s => s.id !== sceneId);
         window.__sixtubeState.savedIds = window.__sixtubeState.savedIds.filter(id => id !== sceneId);
@@ -843,6 +928,13 @@
       if (typeof window.__updateLiveBadgeCounter === 'function') window.__updateLiveBadgeCounter();
       if (typeof window.__renderSixtubeHomeGrid === 'function') window.__renderSixtubeHomeGrid();
       if (typeof window.__persistSixtubeLibrary === 'function') await window.__persistSixtubeLibrary();
+
+      if (targetScene && targetScene.storagePath && storage && storageOps) {
+        try {
+          await storageOps.deleteObject(storageOps.ref(storage, targetScene.storagePath));
+        } catch (_) {}
+      }
+
       if (!db || !currentUser || !firestoreOps) return;
       try {
         const sceneDoc = firestoreOps.doc(db, 'artifacts', appId, 'public', 'data', 'sixtube_scenes', sceneId);
@@ -1042,16 +1134,16 @@
         return '6DoF';
       }
 
-      window.__toggleSubscribeSixtubeChannel = async function (sceneId) {
+      window.__toggleSubscribeSixtubeChannel = async function (sceneId, overrideChannel = null) {
         if (!window.__sixtubeCurrentUserAccount) {
           window.__showSixtubeToast('🔐 Inicia sesión o regístrate para suscribirte a canales');
           window.__openSixtubeAuthModal();
           return;
         }
-        const sceneObj = window.__getSixtubeSceneById(sceneId);
-        if (!sceneObj) return;
-        const channelId = normalizeChannelKey(sceneObj);
-        const channelName = sceneObj.channel || 'Canal 6DoF';
+        const sceneObj = sceneId ? window.__getSixtubeSceneById(sceneId) : null;
+        const channelId = (overrideChannel && overrideChannel.channelId) || (sceneObj && normalizeChannelKey(sceneObj));
+        const channelName = (overrideChannel && overrideChannel.channelName) || (sceneObj && sceneObj.channel) || 'Canal 6DoF';
+        if (!channelId) return;
         if (!Array.isArray(window.__sixtubeState.subscriptions)) {
           window.__sixtubeState.subscriptions = [];
         }
@@ -1068,7 +1160,8 @@
           window.__showSixtubeToast(`Suscripción cancelada en ${channelName}`);
         }
         if (typeof window.__renderSixtubeSubscriptions === 'function') window.__renderSixtubeSubscriptions();
-        if (typeof window.__syncWatchActionButtons === 'function') window.__syncWatchActionButtons(sceneId);
+        if (typeof window.__syncWatchActionButtons === 'function' && sceneId) window.__syncWatchActionButtons(sceneId);
+        if (typeof window.__syncChannelViewSubscribeBtn === 'function') window.__syncChannelViewSubscribeBtn();
         if (typeof window.__persistSixtubeLibrary === 'function') await window.__persistSixtubeLibrary();
       };
 
@@ -1105,7 +1198,6 @@
         return String(num);
       }
 
-      // Renderizado del catálogo de inicio y canal (los directos solo se muestran en En directo)
       window.__renderSixtubeHomeGrid = function () {
         const grid = document.getElementById('homeVideoGrid');
         if (!grid) return;
@@ -1278,7 +1370,31 @@
         window.__renderSixtubeHomeGrid();
       };
 
-      window.__openChannelById = function (targetChannelId, channelDisplayName) {
+      window.__viewedChannelContext = null;
+
+      window.__syncChannelViewSubscribeBtn = function () {
+        const subBtn = document.getElementById('channelViewSubscribeBtn');
+        const ctx = window.__viewedChannelContext;
+        if (!subBtn) return;
+        if (!ctx || !ctx.channelId || ctx.isMine) {
+          subBtn.classList.add('hidden');
+          return;
+        }
+        subBtn.classList.remove('hidden');
+        const subs = Array.isArray(window.__sixtubeState.subscriptions) ? window.__sixtubeState.subscriptions : [];
+        const isSubscribed = subs.some(s => s.channelId === ctx.channelId);
+        subBtn.textContent = isSubscribed ? '✓ Suscrito · Quitar suscripción' : '＋ Suscribirse';
+        subBtn.classList.toggle('bg-sky-500', !isSubscribed);
+        subBtn.classList.toggle('hover:bg-sky-400', !isSubscribed);
+        subBtn.classList.toggle('text-slate-950', !isSubscribed);
+        subBtn.classList.toggle('bg-[#272727]', isSubscribed);
+        subBtn.classList.toggle('hover:bg-[#383838]', isSubscribed);
+        subBtn.classList.toggle('text-sky-300', isSubscribed);
+        subBtn.classList.toggle('border', isSubscribed);
+        subBtn.classList.toggle('border-sky-400/40', isSubscribed);
+      };
+
+      window.__openChannelById = function (targetChannelId, channelDisplayName, sourceSceneId = null) {
         const grid = document.getElementById('myChannelVideosGrid');
         const avatarEl = document.getElementById('channelViewMyChannelAvatar');
         const nameEl = document.getElementById('channelViewMyChannelName');
@@ -1290,10 +1406,18 @@
         const resolvedName = channelDisplayName || (matchingVideos[0] && matchingVideos[0].channel) || 'Canal 6DoF';
         const initials = resolvedName.slice(0, 2).toUpperCase();
 
+        window.__viewedChannelContext = {
+          channelId: targetChannelId,
+          channelName: resolvedName,
+          sceneId: sourceSceneId || (matchingVideos[0] && matchingVideos[0].id) || null,
+          isMine
+        };
+
         if (avatarEl) avatarEl.textContent = initials;
         if (nameEl) nameEl.textContent = resolvedName;
-        if (subEl) subEl.textContent = isMine ? 'Creador volumétrico en Sixtube 6DoF' : 'Canal de escenas volumétricas en Sixtube 6DoF';
+        if (subEl) subEl.textContent = isMine ? 'Tu cuenta y canal en Sixtube 6DoF' : 'Cuenta y canal de creador en Sixtube 6DoF';
         if (headingEl) headingEl.textContent = isMine ? 'Vídeos subidos en tu canal' : `Vídeos de ${resolvedName}`;
+        window.__syncChannelViewSubscribeBtn();
 
         if (grid) {
           if (matchingVideos.length === 0) {
@@ -1322,9 +1446,6 @@
         window.__openChannelById(window.__sixtubeActiveUserChannelId, window.__sixtubeCurrentUserAccount.name);
       };
 
-      // =========================================================================
-      // MOTOR 3D / 4DGS + ESCENA CONCIERTO + AULA UNIVERSITARIA + AUDIO HRTF + SPEECH
-      // =========================================================================
       let THREE = null;
       let OrbitControls = null;
       let scene = null;
@@ -1450,7 +1571,7 @@
         isMuted: false,
         audioReady: false,
         usingExternalVideo: false,
-        currentSceneType: 'dog', // 'dog' | 'concert' | 'lecture'
+        currentSceneType: 'dog',
         isLiveScene: false
       };
 
@@ -2131,7 +2252,6 @@
         lectureGroup = new THREE.Group();
         lectureGroup.visible = false;
 
-        // Suelo del aula universitaria
         const floorMesh = new THREE.Mesh(
           new THREE.CircleGeometry(22, 64),
           new THREE.MeshStandardMaterial({ color: 0x1b2230, roughness: 0.85, metalness: 0.1 })
@@ -2139,7 +2259,6 @@
         floorMesh.rotation.x = -Math.PI / 2;
         lectureGroup.add(floorMesh);
 
-        // Tarima frontal del profesor
         const podiumDeck = new THREE.Mesh(
           new THREE.BoxGeometry(8.8, 0.22, 3.2),
           new THREE.MeshStandardMaterial({ color: 0x4a321f, roughness: 0.65, metalness: 0.08 })
@@ -2147,7 +2266,6 @@
         podiumDeck.position.set(0, 0.11, -2.2);
         lectureGroup.add(podiumDeck);
 
-        // Pizarra de clase con contenido técnico dibujado en CanvasTexture
         const boardCanvas = document.createElement('canvas');
         boardCanvas.width = 1024;
         boardCanvas.height = 512;
@@ -2170,7 +2288,6 @@
         bCtx.fillStyle = '#86efac';
         bCtx.fillText('3. Paralaje 4DGS: Σ G_i(x, t) · c_i · α_i', 56, 305);
 
-        // Esquema geométrico en pizarra
         bCtx.strokeStyle = '#f472b6';
         bCtx.lineWidth = 3;
         bCtx.strokeRect(640, 130, 290, 210);
@@ -2190,7 +2307,6 @@
         boardMesh.position.set(0, 2.05, -3.55);
         lectureGroup.add(boardMesh);
 
-        // Atril con portátil en la tarima
         const lecternMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.3 });
         const lecternBase = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.05, 0.55), lecternMat);
         lecternBase.position.set(-1.35, 0.74, -1.35);
@@ -2202,7 +2318,6 @@
         laptopScreen.rotation.x = -0.25;
         lectureGroup.add(lecternBase, laptopScreen);
 
-        // Profesor universitario articulado sobre la tarima
         professorGroup = new THREE.Group();
         professorGroup.position.set(0.55, 0.22, -1.65);
 
@@ -2248,7 +2363,6 @@
         professorGroup.add(legL, legR, jacketMesh, shirtTie, profHead, glassesFrame, profLeftArm, profRightArm);
         lectureGroup.add(professorGroup);
 
-        // Pupitres y estudiantes en el aula
         const deskMat = new THREE.MeshStandardMaterial({ color: 0x78553a, roughness: 0.7 });
         const studentColors = [0x0ea5e9, 0x10b981, 0xf59e0b, 0xa855f7, 0xec4899, 0x64748b];
         const rowsZ = [0.6, 2.2];
@@ -3278,7 +3392,22 @@
         const metaEl = document.getElementById('watchVideoMeta');
         const descEl = document.getElementById('watchVideoDescription');
         if (titleEl) titleEl.textContent = sceneObj.title;
-        if (metaEl) metaEl.textContent = `${sceneObj.channel} · ${formatViews(totalViews)} ${sceneObj.isLive ? 'espectadores' : 'visualizaciones'} · ${fmtTag}`;
+        const uploaderBtn = document.getElementById('watchUploaderLinkBtn');
+        const metaRestEl = document.getElementById('watchVideoMetaRest');
+        if (uploaderBtn) {
+          uploaderBtn.textContent = sceneObj.channel || 'Canal 6DoF';
+          uploaderBtn.onclick = () => {
+            stopProfessorSpeech();
+            const vidEl = getMediaVideoEl();
+            if (vidEl) vidEl.pause();
+            window.__openChannelById(normalizeChannelKey(sceneObj), sceneObj.channel || 'Canal 6DoF', sceneObj.id);
+          };
+        }
+        if (metaRestEl) {
+          metaRestEl.textContent = `· ${formatViews(totalViews)} ${sceneObj.isLive ? 'espectadores' : 'visualizaciones'} · ${fmtTag}`;
+        } else if (metaEl) {
+          metaEl.textContent = `${sceneObj.channel} · ${formatViews(totalViews)} ${sceneObj.isLive ? 'espectadores' : 'visualizaciones'} · ${fmtTag}`;
+        }
         if (descEl) descEl.textContent = sceneObj.description || '';
 
         window.__syncWatchActionButtons(sceneObj.id);
@@ -3353,7 +3482,6 @@
         syncScrubberUI();
       }
 
-      // Controles del reproductor
       const slider = document.getElementById('playerTimelineSlider');
       slider?.addEventListener('pointerdown', () => { if (!playerState.isLiveScene) playerState.isScrubbing = true; });
       slider?.addEventListener('input', e => {
@@ -3422,7 +3550,6 @@
         btn.addEventListener('click', () => applyDofMode(btn.getAttribute('data-dof')));
       });
 
-      // Sonido y volumen
       document.getElementById('playerSoundToggleBtn')?.addEventListener('click', () => {
         ensureSpatialAudio();
         playerState.isMuted = !playerState.isMuted;
@@ -3456,7 +3583,6 @@
         }
       });
 
-      // Ajustes (Calidad + Idioma + Emisores HRTF)
       document.getElementById('playerSettingsBtn')?.addEventListener('click', e => {
         e.stopPropagation();
         const pop = document.getElementById('playerSettingsPopover');
@@ -3497,7 +3623,6 @@
         else document.exitFullscreen().catch(() => {});
       });
 
-      // Navegación catálogo y barra lateral
       document.getElementById('goHomeLogoBtn')?.addEventListener('click', () => window.__setSixtubeFeedFilter('all', ''));
       document.getElementById('backToHomeBtn')?.addEventListener('click', () => {
         stopProfessorSpeech();
@@ -3523,9 +3648,16 @@
         window.__renderSixtubeHomeGrid();
       });
 
-      // Acciones del reproductor (Suscribirse, Me gusta, Guardar, Eliminar vídeo)
       document.getElementById('watchSubscribeBtn')?.addEventListener('click', () => {
         window.__toggleSubscribeSixtubeChannel(window.__sixtubeState.activeSceneId);
+      });
+      document.getElementById('channelViewSubscribeBtn')?.addEventListener('click', () => {
+        const ctx = window.__viewedChannelContext;
+        if (!ctx || !ctx.channelId) return;
+        window.__toggleSubscribeSixtubeChannel(ctx.sceneId || window.__sixtubeState.activeSceneId, {
+          channelId: ctx.channelId,
+          channelName: ctx.channelName
+        });
       });
       document.getElementById('watchLikeBtn')?.addEventListener('click', () => {
         window.__toggleLikeSixtubeScene(window.__sixtubeState.activeSceneId);
@@ -3540,7 +3672,6 @@
         window.__showSixtubeToast('🗑️ Vídeo eliminado de tu canal');
       });
 
-      // Modal Subir Vídeo
       const uploadModal = document.getElementById('uploadSceneModal');
       let pendingUploadedFile = null;
       let pendingUploadedUrl = null;
@@ -3613,43 +3744,64 @@
         const description = (document.getElementById('uploadDescInput')?.value || '').trim();
         if (!title) return;
 
-        if (pendingUploadedFile) {
-          pendingUploadedUrl = URL.createObjectURL(pendingUploadedFile);
-        } else {
-          pendingUploadedUrl = null;
-          pendingUploadedDurationSec = 60.0;
+        const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+        const prevBtnText = submitBtn ? submitBtn.textContent : '';
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Subiendo vídeo...';
         }
 
-        const durSec = pendingUploadedDurationSec;
-        const newScene = {
-          id: 'scene_' + Date.now(),
-          title,
-          channel: curUser.name,
-          channelId: window.__sixtubeActiveUserChannelId,
-          format: fmt,
-          duration: formatDurationClock(durSec),
-          durationSec: durSec,
-          mediaUrl: pendingUploadedUrl,
-          fileName: pendingUploadedFile ? pendingUploadedFile.name : null,
-          views: 0,
-          isBuiltIn: false,
-          isLive: false,
-          accent: 'from-sky-600/40 via-purple-600/25 to-slate-900',
-          description: description || `Vídeo en formato ${formatFormatBadge(fmt)} publicado por ${curUser.name}`,
-          createdAt: Date.now()
-        };
-        await window.__saveNewSixtubeScene(newScene);
-        pendingUploadedFile = null;
-        pendingUploadedUrl = null;
-        pendingUploadedDurationSec = 60.0;
-        const hint = document.getElementById('uploadFileMetaHint');
-        if (hint) hint.textContent = 'Selecciona un archivo de vídeo desde tu equipo.';
-        document.getElementById('uploadSceneForm')?.reset();
-        closeUploadModal();
-        window.__showSixtubeToast('🚀 Vídeo publicado en Sixtube');
+        const sceneId = 'scene_' + Date.now();
+        let finalMediaUrl = null;
+        let finalStoragePath = null;
+        let durSec = 60.0;
+
+        try {
+          if (pendingUploadedFile) {
+            durSec = pendingUploadedDurationSec;
+            const uploaded = await window.__uploadSixtubeVideoFile(sceneId, pendingUploadedFile);
+            finalMediaUrl = uploaded?.mediaUrl || null;
+            finalStoragePath = uploaded?.storagePath || null;
+          }
+
+          const newScene = {
+            id: sceneId,
+            title,
+            channel: curUser.name,
+            channelId: window.__sixtubeActiveUserChannelId,
+            format: fmt,
+            duration: formatDurationClock(durSec),
+            durationSec: durSec,
+            mediaUrl: finalMediaUrl,
+            storagePath: finalStoragePath,
+            fileName: pendingUploadedFile ? pendingUploadedFile.name : null,
+            views: 0,
+            isBuiltIn: false,
+            isLive: false,
+            accent: 'from-sky-600/40 via-purple-600/25 to-slate-900',
+            description: description || `Vídeo en formato ${formatFormatBadge(fmt)} publicado por ${curUser.name}`,
+            createdAt: Date.now()
+          };
+
+          await window.__saveNewSixtubeScene(newScene);
+          pendingUploadedFile = null;
+          pendingUploadedUrl = null;
+          pendingUploadedDurationSec = 60.0;
+          const hint = document.getElementById('uploadFileMetaHint');
+          if (hint) hint.textContent = 'Selecciona un archivo de vídeo desde tu equipo.';
+          document.getElementById('uploadSceneForm')?.reset();
+          closeUploadModal();
+          window.__showSixtubeToast('🚀 Vídeo publicado en Sixtube');
+        } catch (_) {
+          window.__showSixtubeToast('⚠️ No se pudo subir el vídeo a Storage');
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = prevBtnText || 'Publicar en Sixtube';
+          }
+        }
       });
 
-      // Sistema de Autenticación + Perfil + Copia de seguridad JSON (solo correo y contraseña)
       const authModal = document.getElementById('authAccountModal');
       const signInForm = document.getElementById('authSignInForm');
       const registerForm = document.getElementById('authRegisterForm');
@@ -3748,6 +3900,8 @@
         if (!authModal) return;
         authModal.classList.remove('hidden');
         authModal.classList.add('flex');
+        document.getElementById('deleteAccountConfirmBox')?.classList.add('hidden');
+        document.getElementById('deleteAccountConfirmBox')?.classList.remove('flex');
         if (window.__sixtubeCurrentUserAccount) {
           authModeTabs?.classList.add('hidden');
           signInForm?.classList.add('hidden');
@@ -3844,6 +3998,33 @@
         window.__showSixtubeToast('Sesión cerrada');
       });
 
+      document.getElementById('deleteAccountPromptBtn')?.addEventListener('click', () => {
+        const box = document.getElementById('deleteAccountConfirmBox');
+        if (!box) return;
+        box.classList.remove('hidden');
+        box.classList.add('flex');
+      });
+
+      document.getElementById('cancelDeleteAccountBtn')?.addEventListener('click', () => {
+        const box = document.getElementById('deleteAccountConfirmBox');
+        if (!box) return;
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+      });
+
+      document.getElementById('confirmDeleteAccountBtn')?.addEventListener('click', async () => {
+        const acc = window.__sixtubeCurrentUserAccount;
+        if (!acc) return;
+        if (typeof window.__deleteSixtubeAccountFromCloud === 'function') {
+          await window.__deleteSixtubeAccountFromCloud(acc);
+        }
+        applySignedInUser(null);
+        closeAuthModal();
+        showMainView('home');
+        window.__renderSixtubeHomeGrid();
+        window.__showSixtubeToast('🗑️ Cuenta eliminada permanentemente');
+      });
+
       document.getElementById('exportSixtubeBackupBtn')?.addEventListener('click', () => {
         const payload = {
           exportedAt: new Date().toISOString(),
@@ -3911,7 +4092,6 @@
         e.target.value = '';
       });
 
-      // Sistema de Chat en directo
       window.__renderSixtubeLiveChat = function (sceneId) {
         const listEl = document.getElementById('liveChatMessagesList');
         const badgeEl = document.getElementById('liveChatCountBadge');
@@ -3973,7 +4153,6 @@
         window.__renderSixtubeLiveChat(sceneId);
       });
 
-      // Sistema de Comentarios y Respuestas
       function getAllComments() {
         return (window.__sixtubeCloudComments && typeof window.__sixtubeCloudComments === 'object')
           ? window.__sixtubeCloudComments
@@ -4274,7 +4453,6 @@
         if (textEl) textEl.value = '';
       });
 
-      // Render inicial de Sixtube en la página principal (siempre sin sesión iniciada)
       window.__sixtubeCurrentUserAccount = null;
       applySignedInUser(null, true);
       window.__updateLiveBadgeCounter();
