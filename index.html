@@ -1689,10 +1689,35 @@
         }
       }
 
+      function syncExternalVideoDuration(vidEl, sceneObj = null) {
+        if (!vidEl || !Number.isFinite(vidEl.duration) || vidEl.duration <= 0) return;
+        const realDur = vidEl.duration;
+        if (sceneObj) {
+          sceneObj.durationSec = realDur;
+          sceneObj.duration = formatDurationClock(realDur);
+        }
+        applyDurationToTimeline(realDur);
+        if (typeof window.__renderSixtubeHomeGrid === 'function') {
+          window.__renderSixtubeHomeGrid();
+        }
+      }
+
       function syncScrubberUI() {
+        const vidEl = getMediaVideoEl();
+        if (playerState.usingExternalVideo && vidEl && Number.isFinite(vidEl.duration) && vidEl.duration > 0) {
+          if (Math.abs(vidEl.duration - activeDuration) > 0.05) {
+            applyDurationToTimeline(vidEl.duration);
+          }
+          if (!playerState.isScrubbing && playerState.isPlaying) {
+            playerState.elapsedTime = Math.min(vidEl.duration, vidEl.currentTime || 0);
+          }
+        }
         const slider = document.getElementById('playerTimelineSlider');
         const label = document.getElementById('playerCurrentTime');
-        if (slider && !playerState.isScrubbing) slider.value = playerState.elapsedTime.toFixed(2);
+        if (slider && !playerState.isScrubbing) {
+          slider.max = String(activeDuration);
+          slider.value = Math.min(activeDuration, Math.max(0, playerState.elapsedTime)).toFixed(2);
+        }
         if (label) label.textContent = formatTimeSec(playerState.elapsedTime);
       }
 
@@ -3432,18 +3457,24 @@
           if (loader) loader.classList.add('hidden');
           const initialDur = Number.isFinite(sceneObj.durationSec) && sceneObj.durationSec > 0 ? sceneObj.durationSec : 60.0;
           applyDurationToTimeline(initialDur);
+          vidEl.preload = 'metadata';
+          vidEl.onloadedmetadata = () => syncExternalVideoDuration(vidEl, sceneObj);
+          vidEl.ondurationchange = () => syncExternalVideoDuration(vidEl, sceneObj);
+          vidEl.onloadeddata = () => syncExternalVideoDuration(vidEl, sceneObj);
+          vidEl.ontimeupdate = () => {
+            if (!playerState.isScrubbing && Number.isFinite(vidEl.currentTime)) {
+              playerState.elapsedTime = Math.min(activeDuration, vidEl.currentTime);
+              syncScrubberUI();
+            }
+          };
           vidEl.src = sceneObj.mediaUrl;
           vidEl.currentTime = 0;
           vidEl.muted = playerState.isMuted;
           vidEl.volume = playerState.volume;
-          vidEl.onloadedmetadata = () => {
-            if (Number.isFinite(vidEl.duration) && vidEl.duration > 0) {
-              sceneObj.durationSec = vidEl.duration;
-              sceneObj.duration = formatDurationClock(vidEl.duration);
-              applyDurationToTimeline(vidEl.duration);
-              window.__renderSixtubeHomeGrid();
-            }
-          };
+          vidEl.load();
+          if (vidEl.readyState >= 1) {
+            syncExternalVideoDuration(vidEl, sceneObj);
+          }
           vidEl.play().catch(() => {});
         } else {
           playerState.usingExternalVideo = false;
@@ -3483,23 +3514,50 @@
       }
 
       const slider = document.getElementById('playerTimelineSlider');
-      slider?.addEventListener('pointerdown', () => { if (!playerState.isLiveScene) playerState.isScrubbing = true; });
-      slider?.addEventListener('input', e => {
+      function applySliderScrubValue(rawVal, commitToVideo = false) {
         if (playerState.isLiveScene) return;
-        const val = Math.max(0, Math.min(activeDuration, parseFloat(e.target.value) || 0));
-        playerState.elapsedTime = val;
         const vidEl = getMediaVideoEl();
+        if (playerState.usingExternalVideo && vidEl && Number.isFinite(vidEl.duration) && vidEl.duration > 0) {
+          if (Math.abs(vidEl.duration - activeDuration) > 0.05) {
+            applyDurationToTimeline(vidEl.duration);
+          }
+        }
+        const val = Math.max(0, Math.min(activeDuration, parseFloat(rawVal) || 0));
+        playerState.elapsedTime = val;
         if (playerState.usingExternalVideo && vidEl) {
-          vidEl.currentTime = val;
+          if (commitToVideo || vidEl.readyState >= 1) {
+            try { vidEl.currentTime = val; } catch (_) {}
+          }
+          if (commitToVideo && playerState.isPlaying && val < activeDuration - 0.05) {
+            vidEl.play().catch(() => {});
+          }
         }
         if (val < activeDuration - 0.05) {
           document.getElementById('videoEndedOverlay')?.classList.add('hidden');
         }
         const label = document.getElementById('playerCurrentTime');
         if (label) label.textContent = formatTimeSec(val);
+      }
+      slider?.addEventListener('pointerdown', () => {
+        if (!playerState.isLiveScene) {
+          playerState.isScrubbing = true;
+          const vidEl = getMediaVideoEl();
+          if (playerState.usingExternalVideo && vidEl) {
+            syncExternalVideoDuration(vidEl, window.__getSixtubeSceneById(window.__sixtubeState.activeSceneId));
+          }
+        }
       });
-      slider?.addEventListener('change', () => { playerState.isScrubbing = false; });
-      window.addEventListener('pointerup', () => { playerState.isScrubbing = false; });
+      slider?.addEventListener('input', e => applySliderScrubValue(e.target.value, true));
+      slider?.addEventListener('change', e => {
+        applySliderScrubValue(e.target.value, true);
+        playerState.isScrubbing = false;
+      });
+      window.addEventListener('pointerup', () => {
+        if (playerState.isScrubbing && slider) {
+          applySliderScrubValue(slider.value, true);
+        }
+        playerState.isScrubbing = false;
+      });
 
       function restartPlaybackFromZero() {
         if (playerState.isLiveScene) return;
