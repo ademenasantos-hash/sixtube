@@ -84,7 +84,7 @@
         <div id="homeVideoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </section>
 
-      <!-- VISTA 2: REPRODUCTOR 6DoF + COMENTARIOS -->
+      <!-- VISTA 2: REPRODUCTOR 6DoF + COMENTARIOS / CHAT EN DIRECTO -->
       <section id="watchPlayerView" class="hidden flex-col gap-4">
         <div class="flex items-center justify-between gap-2">
           <button id="backToHomeBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#222222] hover:bg-[#303030] text-xs font-semibold text-gray-200 cursor-pointer">
@@ -159,13 +159,16 @@
             <!-- Fila de botones -->
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-1.5">
-                <span id="playerLiveStatusPill" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-600/90 text-white text-[11px] font-mono-tech font-bold">
+                <div id="vodPlaybackControlsGroup" class="flex items-center gap-1.5">
+                  <button id="playerSeekBackBtn" type="button" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold cursor-pointer">-5s</button>
+                  <button id="playerPlayPauseBtn" type="button" class="w-8 h-8 rounded-full bg-white text-slate-950 font-bold text-xs flex items-center justify-center hover:bg-sky-200 transition cursor-pointer" title="Reproducir / Pausar">❚❚</button>
+                  <button id="playerSeekFwdBtn" type="button" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold cursor-pointer">+5s</button>
+                </div>
+
+                <span id="liveBadgeIndicator" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-600/90 text-white text-[10px] font-extrabold tracking-wider uppercase">
                   <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-                  <span>EN DIRECTO</span>
+                  EN DIRECTO
                 </span>
-                <button id="playerSeekBackBtn" type="button" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold cursor-pointer">-5s</button>
-                <button id="playerPlayPauseBtn" type="button" class="w-8 h-8 rounded-full bg-white text-slate-950 font-bold text-xs flex items-center justify-center hover:bg-sky-200 transition cursor-pointer" title="Reproducir / Pausar">❚❚</button>
-                <button id="playerSeekFwdBtn" type="button" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold cursor-pointer">+5s</button>
 
                 <!-- Botón de sonido limpio (solo icono + slider) -->
                 <div class="flex items-center gap-1.5 ml-1 px-2 py-1 rounded-lg bg-white/10">
@@ -240,27 +243,27 @@
           </div>
         </div>
 
-        <!-- Chat en directo (solo en emisiones en directo, encima del cuadro con el nombre del vídeo) -->
-        <div id="liveChatSectionContainer" class="hidden flex-col gap-3 bg-[#161616] p-4 rounded-2xl border border-white/10">
-          <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+        <!-- Chat en directo (visible solo en emisiones en directo, justo encima del cuadro de información del vídeo) -->
+        <div id="liveChatSectionContainer" class="hidden flex-col gap-3 bg-[#161616] p-4 rounded-2xl border border-rose-500/30">
+          <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
             <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
               <h2 class="text-sm sm:text-base font-bold text-white">Chat en directo</h2>
+              <span id="liveChatCountBadge" class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 text-xs font-semibold">0</span>
             </div>
-            <span id="liveChatCountBadge" class="px-2 py-0.5 rounded-full bg-[#272727] text-xs font-mono-tech text-gray-300">0</span>
+            <span class="text-[11px] text-[#aaaaaa]">Mensajes en tiempo real</span>
           </div>
 
-          <div id="liveChatMessagesList" class="flex flex-col gap-2.5 max-h-72 overflow-y-auto pr-1"></div>
+          <div id="liveChatMessagesList" class="flex flex-col gap-2 max-h-64 overflow-y-auto pr-1"></div>
 
-          <form id="liveChatForm" class="flex items-center gap-2 pt-2 border-t border-white/10">
-            <div id="liveChatComposerAvatar" class="w-8 h-8 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center font-bold text-xs shrink-0">👤</div>
-            <input id="liveChatTextInput" type="text" required maxlength="240" placeholder="Envía un mensaje al chat en directo..." class="flex-1 px-3.5 py-2 rounded-full bg-[#121212] border border-white/15 text-xs text-white placeholder-[#777777] outline-none focus:border-sky-400" />
-            <button type="submit" class="px-4 py-2 rounded-full bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold cursor-pointer">Enviar</button>
+          <form id="addLiveChatForm" class="flex items-center gap-2 pt-1">
+            <input id="liveChatInput" type="text" required placeholder="Escribe un mensaje en el chat en directo..." class="flex-1 px-3.5 py-2 rounded-full bg-[#121212] border border-white/15 text-xs text-white placeholder-[#777777] outline-none focus:border-rose-400" />
+            <button type="submit" class="px-4 py-2 rounded-full bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold cursor-pointer shrink-0">Enviar</button>
           </form>
         </div>
 
         <!-- Información del vídeo y botones de acción -->
-        <div class="flex flex-col gap-3 bg-[#161616] p-4 rounded-2xl border border-white/10">
+        <div id="watchVideoInfoCard" class="flex flex-col gap-3 bg-[#161616] p-4 rounded-2xl border border-white/10">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 id="watchVideoTitle" class="text-base sm:text-xl font-bold text-white">Escena de Perros en la Pradera</h1>
@@ -288,7 +291,7 @@
           </p>
         </div>
 
-        <!-- Sección de Comentarios y Respuestas (vídeos bajo demanda) -->
+        <!-- Sección de Comentarios y Respuestas (visible en vídeos normales) -->
         <div id="commentsSectionContainer" class="flex flex-col gap-4 bg-[#161616] p-4 rounded-2xl border border-white/10">
           <div class="flex items-center gap-2">
             <h2 id="commentsSectionHeading" class="text-sm sm:text-base font-bold text-white">Comentarios</h2>
@@ -329,13 +332,13 @@
       </section>
     </main>
 
-    <!-- Barra lateral derecha (Inicio + secciones exclusivas con sesión iniciada) -->
+    <!-- Barra lateral derecha (Inicio + En directo + secciones exclusivas con sesión iniciada) -->
     <aside class="hidden md:flex w-60 shrink-0 border-l border-white/10 p-4 flex-col gap-5">
       <div class="flex flex-col gap-1">
         <button id="sideNavHomeBtn" type="button" class="w-full text-left px-3 py-2 rounded-xl bg-[#222222] text-xs font-semibold text-white cursor-pointer">🏠 Inicio</button>
         <button id="sideNavLiveBtn" type="button" class="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-[#222222] text-xs font-semibold text-gray-200 cursor-pointer">
           <span>📡 En directo</span>
-          <span id="sideLiveCountBadge" class="px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/35 text-[10px] font-mono-tech">1</span>
+          <span id="sideLiveCountBadge" class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-mono-tech font-bold">1</span>
         </button>
       </div>
 
@@ -466,6 +469,8 @@
   <!-- Notificación Toast flotante -->
   <div id="sixtubeToast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-[#1e2533] border border-sky-400/40 text-xs font-semibold text-white shadow-2xl"></div>
 
+  <!-- Punto de control guardado: prueba1 (clase universitaria en directo, discurso hablado del profesor, sin barra de reproducción en directo, sin guardar en directo, chat en directo sobre el nombre del vídeo y visibilidad exclusiva en En directo) -->
+
   <!-- MÓDULO 1: Persistencia en la nube (Firestore) estilo YouTube -->
   <script type="module">
     const EXTERNAL_FIREBASE_CONFIG = {
@@ -482,11 +487,11 @@
     let firebaseAuthInstance = null;
     let currentUser = null;
     let firestoreOps = null;
-    let socialAuthOps = null;
 
     window.__sixtubeCloudAccounts = [];
     window.__sixtubeCloudComments = {};
     window.__sixtubeCloudLiveChat = {};
+
     function sanitizeDocKey(raw) {
       return String(raw || '').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
     }
@@ -549,6 +554,7 @@
               return local ? { ...sc, ...local } : sc;
             });
           }
+          if (typeof window.__updateLiveBadgeCounter === 'function') window.__updateLiveBadgeCounter();
           if (typeof window.__renderSixtubeHomeGrid === 'function') window.__renderSixtubeHomeGrid();
           if (typeof window.__syncWatchActionButtons === 'function' && window.__sixtubeState) {
             window.__syncWatchActionButtons(window.__sixtubeState.activeSceneId);
@@ -610,7 +616,7 @@
             byScene[d.sceneId].push({
               id: d.id,
               sceneId: d.sceneId,
-              author: d.author || 'Estudiante',
+              author: d.author || 'Espectador',
               authorEmail: d.authorEmail || '',
               text: d.text || '',
               time: d.time || 'Ahora',
@@ -621,8 +627,17 @@
             byScene[sid].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
           });
           window.__sixtubeCloudLiveChat = byScene;
-          if (typeof window.__renderSixtubeLiveChat === 'function' && window.__sixtubeState) {
-            window.__renderSixtubeLiveChat(window.__sixtubeState.activeSceneId);
+          if (typeof window.__renderSixtubeLiveChat === 'function') {
+            window.__renderSixtubeLiveChat((window.__sixtubeState && window.__sixtubeState.activeSceneId) || 'live_university_lecture');
+          }
+        }, () => {});
+
+        const sessionDoc = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'sixtube_session', 'active');
+        onSnapshot(sessionDoc, docSnap => {
+          if (!docSnap.exists()) return;
+          const d = docSnap.data() || {};
+          if (d.account && d.account.email && typeof window.__applySixtubeSignedInUser === 'function') {
+            window.__applySixtubeSignedInUser(d.account, true);
           }
         }, () => {});
 
@@ -701,43 +716,35 @@
       } catch (_) {}
     };
 
+    window.__saveSixtubeLiveChatMessage = async function (sceneId, msgObj) {
+      if (!msgObj || !msgObj.id) return;
+      if (!Array.isArray(window.__sixtubeCloudLiveChat[sceneId])) window.__sixtubeCloudLiveChat[sceneId] = [];
+      window.__sixtubeCloudLiveChat[sceneId].push(msgObj);
+      if (!db || !currentUser || !firestoreOps) return;
+      try {
+        const mDoc = firestoreOps.doc(db, 'artifacts', appId, 'public', 'data', 'sixtube_live_chat', msgObj.id);
+        await firestoreOps.setDoc(mDoc, msgObj);
+      } catch (_) {}
+    };
+
     window.__persistSixtubeLibrary = async function () {
       if (!db || !currentUser || !firestoreOps || !window.__sixtubeState) return;
       try {
         const prefsDoc = firestoreOps.doc(db, 'artifacts', appId, 'users', currentUser.uid, 'sixtube_library', 'prefs');
         await firestoreOps.setDoc(prefsDoc, {
-          savedIds: window.__sixtubeState.savedIds || [],
-          likedIds: window.__sixtubeState.likedIds || [],
-          historyIds: window.__sixtubeState.historyIds || [],
+          savedIds: window.__sixtubeState.savedIds,
+          likedIds: window.__sixtubeState.likedIds,
+          historyIds: window.__sixtubeState.historyIds,
           subscriptions: window.__sixtubeState.subscriptions || [],
-          viewsMap: window.__sixtubeState.viewsMap || {},
+          viewsMap: window.__sixtubeState.viewsMap,
           updatedAt: Date.now()
         }, { merge: true });
       } catch (_) {}
     };
 
-    window.__saveSixtubeLiveChatMsgToCloud = async function (sceneId, msgObj) {
-      if (!msgObj || !msgObj.id) return;
-      if (!Array.isArray(window.__sixtubeCloudLiveChat[sceneId])) window.__sixtubeCloudLiveChat[sceneId] = [];
-      const list = window.__sixtubeCloudLiveChat[sceneId];
-      if (!list.some(x => x.id === msgObj.id)) list.push(msgObj);
-      if (!db || !currentUser || !firestoreOps) return;
-      try {
-        const mDoc = firestoreOps.doc(db, 'artifacts', appId, 'public', 'data', 'sixtube_live_chat', msgObj.id);
-        await firestoreOps.setDoc(mDoc, {
-          id: msgObj.id,
-          sceneId,
-          author: msgObj.author || 'Usuario',
-          authorEmail: msgObj.authorEmail || '',
-          text: msgObj.text || '',
-          time: msgObj.time || 'Ahora',
-          createdAt: Number(msgObj.createdAt) || Date.now()
-        });
-      } catch (_) {}
-    };
-
     window.__saveNewSixtubeScene = async function (sceneObj) {
       if (window.__sixtubeState) window.__sixtubeState.customScenes.unshift(sceneObj);
+      if (typeof window.__updateLiveBadgeCounter === 'function') window.__updateLiveBadgeCounter();
       if (typeof window.__renderSixtubeHomeGrid === 'function') window.__renderSixtubeHomeGrid();
       if (!db || !currentUser || !firestoreOps) return;
       try {
@@ -754,8 +761,9 @@
         window.__sixtubeState.likedIds = window.__sixtubeState.likedIds.filter(id => id !== sceneId);
         window.__sixtubeState.historyIds = window.__sixtubeState.historyIds.filter(id => id !== sceneId);
       }
+      if (typeof window.__updateLiveBadgeCounter === 'function') window.__updateLiveBadgeCounter();
       if (typeof window.__renderSixtubeHomeGrid === 'function') window.__renderSixtubeHomeGrid();
-      await window.__persistSixtubeLibrary();
+      if (typeof window.__persistSixtubeLibrary === 'function') await window.__persistSixtubeLibrary();
       if (!db || !currentUser || !firestoreOps) return;
       try {
         const sceneDoc = firestoreOps.doc(db, 'artifacts', appId, 'public', 'data', 'sixtube_scenes', sceneId);
@@ -764,6 +772,11 @@
     };
 
     window.__toggleSaveSixtubeScene = async function (sceneId) {
+      const scObj = typeof window.__getSixtubeSceneById === 'function' ? window.__getSixtubeSceneById(sceneId) : null;
+      if (scObj && scObj.isLive) {
+        if (typeof window.__showSixtubeToast === 'function') window.__showSixtubeToast('📡 Los vídeos en directo no se pueden guardar');
+        return;
+      }
       if (!window.__sixtubeCurrentUserAccount) {
         if (typeof window.__showSixtubeToast === 'function') window.__showSixtubeToast('🔐 Inicia sesión o regístrate para guardar vídeos');
         if (typeof window.__openSixtubeAuthModal === 'function') window.__openSixtubeAuthModal();
@@ -780,7 +793,7 @@
       }
       if (typeof window.__renderSixtubeHomeGrid === 'function') window.__renderSixtubeHomeGrid();
       if (typeof window.__syncWatchActionButtons === 'function') window.__syncWatchActionButtons(sceneId);
-      await window.__persistSixtubeLibrary();
+      if (typeof window.__persistSixtubeLibrary === 'function') await window.__persistSixtubeLibrary();
     };
 
     window.__toggleLikeSixtubeScene = async function (sceneId) {
@@ -800,13 +813,13 @@
       }
       if (typeof window.__renderSixtubeHomeGrid === 'function') window.__renderSixtubeHomeGrid();
       if (typeof window.__syncWatchActionButtons === 'function') window.__syncWatchActionButtons(sceneId);
-      await window.__persistSixtubeLibrary();
+      if (typeof window.__persistSixtubeLibrary === 'function') await window.__persistSixtubeLibrary();
     };
 
     initSixtubeCloudStorage();
   </script>
 
-  <!-- MÓDULO 2: Motor 3D / 4DGS + Escena Concierto + Audio Espacial HRTF + Interfaz Completa Sixtube -->
+  <!-- MÓDULO 2: Motor 3D / 4DGS + Escenas Conciertos y Clase Universitaria + Audio Espacial HRTF + SpeechSynthesis -->
   <script type="module">
     window.addEventListener('unhandledrejection', e => {
       if (e && typeof e.preventDefault === 'function') e.preventDefault();
@@ -854,6 +867,7 @@
           durationSec: 60.0,
           views: 0,
           isBuiltIn: true,
+          isLive: false,
           accent: 'from-emerald-600/40 via-sky-600/25 to-slate-900',
           description: 'Explora libremente en 6DoF alrededor de dos perros Corgi jugando en una pradera rodeada de árboles volumétricos. Acércate o aléjate para experimentar el paralaje real y el audio espacial binaural HRTF emitido desde sus ladridos.'
         },
@@ -867,22 +881,23 @@
           durationSec: 60.0,
           views: 0,
           isBuiltIn: true,
+          isLive: false,
           accent: 'from-amber-600/40 via-indigo-600/25 to-slate-900',
           description: 'Escena de concierto en 6DoF sobre un escenario con luces, público y tres artistas (batería, guitarra y cantante). Desplázate por la sala o gira para escuchar cómo cambia el audio espacial HRTF de cada intérprete.'
         },
         {
           id: 'live_university_lecture',
           title: 'Clase Universitaria en Directo: Física Volumétrica 6DoF y Audio HRTF',
-          channel: 'Cátedra Universidad 6DoF',
-          channelId: 'ch_univ_6dof',
+          channel: 'Cátedra Sixtube',
+          channelId: 'ch_catedra_sixtube',
           format: '6dof',
           duration: 'DIRECTO',
-          durationSec: 60.0,
+          durationSec: 3600.0,
           views: 0,
-          isLive: true,
           isBuiltIn: true,
+          isLive: true,
           accent: 'from-rose-600/40 via-sky-600/25 to-slate-900',
-          description: 'Clase magistral en directo desde el Aula Magna de la universidad. Camina libremente en 6DoF entre los pupitres y acércate a la pizarra mientras el profesor explica la captura multicámara y el audio espacial HRTF.'
+          description: 'Transmisión en directo desde el aula magna en 6DoF: un profesor universitario imparte su lección frente a la pizarra con desplazamiento libre por la sala y audio espacial HRTF.'
         }
       ];
 
@@ -911,6 +926,13 @@
       function getAllScenes() {
         return [...(window.__sixtubeState.customScenes || []), ...BUILTIN_SCENES];
       }
+
+      window.__updateLiveBadgeCounter = function () {
+        const badge = document.getElementById('sideLiveCountBadge');
+        if (!badge) return;
+        const liveCount = getAllScenes().filter(s => Boolean(s.isLive)).length;
+        badge.textContent = String(liveCount);
+      };
 
       window.__getSixtubeSceneById = function (id) {
         return getAllScenes().find(s => s.id === id) || BUILTIN_SCENES[0];
@@ -968,7 +990,7 @@
         }
         if (typeof window.__renderSixtubeSubscriptions === 'function') window.__renderSixtubeSubscriptions();
         if (typeof window.__syncWatchActionButtons === 'function') window.__syncWatchActionButtons(sceneId);
-        await window.__persistSixtubeLibrary();
+        if (typeof window.__persistSixtubeLibrary === 'function') await window.__persistSixtubeLibrary();
       };
 
       window.__renderSixtubeSubscriptions = function () {
@@ -1004,32 +1026,30 @@
         return String(num);
       }
 
+      // Renderizado del catálogo de inicio y canal (los directos solo se muestran en En directo)
       window.__renderSixtubeHomeGrid = function () {
         const grid = document.getElementById('homeVideoGrid');
         if (!grid) return;
 
-        const allList = getAllScenes();
-        const liveCountBadge = document.getElementById('sideLiveCountBadge');
-        if (liveCountBadge) {
-          liveCountBadge.textContent = String(allList.filter(s => Boolean(s.isLive)).length);
-        }
+        window.__updateLiveBadgeCounter();
 
-        let list = allList;
+        let list = getAllScenes();
         const filter = window.__sixtubeState.feedFilter;
         const q = (window.__sixtubeState.searchQuery || '').trim().toLowerCase();
 
         if (filter === 'live') {
           list = list.filter(s => Boolean(s.isLive));
         } else if (filter === 'saved') {
-          list = list.filter(s => window.__sixtubeState.savedIds.includes(s.id));
+          list = list.filter(s => !s.isLive && window.__sixtubeState.savedIds.includes(s.id));
         } else if (filter === 'liked') {
-          list = list.filter(s => window.__sixtubeState.likedIds.includes(s.id));
+          list = list.filter(s => !s.isLive && window.__sixtubeState.likedIds.includes(s.id));
         } else if (filter === 'history') {
-          list = list.filter(s => window.__sixtubeState.historyIds.includes(s.id));
-        } else if (filter === 'all') {
-          list = list.filter(s => !s.isLive);
+          list = list.filter(s => !s.isLive && window.__sixtubeState.historyIds.includes(s.id));
         } else {
-          list = list.filter(s => !s.isLive && s.category === filter);
+          list = list.filter(s => !s.isLive);
+          if (filter !== 'all') {
+            list = list.filter(s => s.category === filter);
+          }
         }
 
         if (q) {
@@ -1045,18 +1065,17 @@
         }
 
         grid.innerHTML = list.map(scene => {
-          const isSaved = window.__sixtubeState.savedIds.includes(scene.id);
+          const isLive = Boolean(scene.isLive);
+          const isSaved = !isLive && window.__sixtubeState.savedIds.includes(scene.id);
           const views = window.__sixtubeState.viewsMap[scene.id] ?? 0;
           const fmtLabel = formatFormatBadge(scene.format);
-          const durLabel = scene.duration || formatDurationClock(scene.durationSec || 60);
+          const durLabel = isLive ? '● EN DIRECTO' : (scene.duration || formatDurationClock(scene.durationSec || 60));
           return (
             '<article class="group rounded-2xl bg-[#161616] border border-white/10 hover:border-sky-400/40 overflow-hidden flex flex-col transition">' +
               '<div data-open-scene="' + scene.id + '" class="relative aspect-video bg-gradient-to-br ' + (scene.accent || 'from-sky-600/35 via-indigo-600/20 to-slate-900') + ' p-4 flex flex-col justify-between cursor-pointer">' +
                 '<div class="flex items-center justify-between">' +
                   '<span class="px-2 py-0.5 rounded-md bg-black/65 text-[10px] font-mono-tech text-sky-300 border border-white/10">' + fmtLabel + '</span>' +
-                  (scene.isLive
-                    ? '<span class="px-2 py-0.5 rounded-md bg-rose-600 text-[10px] font-mono-tech font-bold text-white">● EN DIRECTO</span>'
-                    : '<span class="px-2 py-0.5 rounded-md bg-black/75 text-[10px] font-mono-tech text-white">' + durLabel + '</span>') +
+                  '<span class="px-2 py-0.5 rounded-md ' + (isLive ? 'bg-rose-600 text-white font-bold' : 'bg-black/75 text-white') + ' text-[10px] font-mono-tech">' + durLabel + '</span>' +
                 '</div>' +
                 '<div class="self-center w-11 h-11 rounded-full bg-white/15 group-hover:bg-sky-500 group-hover:text-slate-950 flex items-center justify-center text-white font-bold text-sm backdrop-blur-md transition">▶</div>' +
                 '<div class="text-[11px] font-mono-tech text-emerald-300/90">' + (scene.mediaUrl ? (scene.fileName || 'Archivo externo') : 'HRTF Spatial Audio') + '</div>' +
@@ -1064,12 +1083,12 @@
               '<div class="p-3.5 flex flex-col gap-2 flex-1 justify-between">' +
                 '<div>' +
                   '<h3 data-open-scene="' + scene.id + '" class="text-xs sm:text-sm font-bold text-white group-hover:text-sky-300 line-clamp-2 cursor-pointer">' + scene.title + '</h3>' +
-                  '<p class="text-[11px] text-[#aaaaaa] mt-1">' + scene.channel + ' · ' + formatViews(views) + ' visualizaciones</p>' +
+                  '<p class="text-[11px] text-[#aaaaaa] mt-1">' + scene.channel + ' · ' + formatViews(views) + (isLive ? ' espectadores' : ' visualizaciones') + '</p>' +
                 '</div>' +
                 '<div class="flex items-center justify-between pt-2 border-t border-white/5">' +
                   '<span class="text-[10px] text-[#888888]">Formato ' + fmtLabel + '</span>' +
-                  (scene.isLive
-                    ? '<span class="text-[10px] font-mono-tech text-rose-400 font-semibold">● En vivo</span>'
+                  (isLive
+                    ? '<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 text-[10px] font-bold">Directo</span>'
                     : '<button type="button" data-card-save="' + scene.id + '" class="px-2.5 py-1 rounded-full text-[11px] font-semibold ' + (isSaved ? 'bg-sky-500/20 text-sky-300' : 'bg-[#222222] hover:bg-[#303030] text-gray-300') + ' cursor-pointer">' +
                         (isSaved ? '🔖 Guardado' : '🔖 Guardar') +
                       '</button>') +
@@ -1091,9 +1110,10 @@
       };
 
       window.__syncWatchActionButtons = function (sceneId) {
-        const isLiked = window.__sixtubeState.likedIds.includes(sceneId);
-        const isSaved = window.__sixtubeState.savedIds.includes(sceneId);
         const sceneObj = window.__getSixtubeSceneById(sceneId);
+        const isLive = Boolean(sceneObj && sceneObj.isLive);
+        const isLiked = window.__sixtubeState.likedIds.includes(sceneId);
+        const isSaved = !isLive && window.__sixtubeState.savedIds.includes(sceneId);
         const chId = normalizeChannelKey(sceneObj);
         const subs = Array.isArray(window.__sixtubeState.subscriptions) ? window.__sixtubeState.subscriptions : [];
         const isSubscribed = subs.some(s => s.channelId === chId);
@@ -1120,22 +1140,10 @@
           likeBtn.classList.toggle('text-sky-300', isLiked);
         }
         if (saveBtn) {
-          saveBtn.classList.toggle('hidden', Boolean(sceneObj && sceneObj.isLive));
+          saveBtn.classList.toggle('hidden', isLive);
           saveBtn.textContent = isSaved ? '🔖 Guardado' : '🔖 Guardar';
           saveBtn.classList.toggle('bg-sky-500/25', isSaved);
           saveBtn.classList.toggle('text-sky-300', isSaved);
-        }
-
-        const commentsBox = document.getElementById('commentsSectionContainer');
-        const liveChatBox = document.getElementById('liveChatSectionContainer');
-        const isLiveScene = Boolean(sceneObj && sceneObj.isLive);
-        if (commentsBox) {
-          commentsBox.classList.toggle('hidden', isLiveScene);
-          commentsBox.classList.toggle('flex', !isLiveScene);
-        }
-        if (liveChatBox) {
-          liveChatBox.classList.toggle('hidden', !isLiveScene);
-          liveChatBox.classList.toggle('flex', isLiveScene);
         }
 
         const canDel = Boolean(
@@ -1161,6 +1169,19 @@
 
       window.__setSixtubeFeedFilter = function (filterKey, labelText) {
         window.__sixtubeState.feedFilter = filterKey;
+        const homeBtn = document.getElementById('sideNavHomeBtn');
+        const liveBtn = document.getElementById('sideNavLiveBtn');
+        if (homeBtn) {
+          homeBtn.classList.toggle('bg-[#222222]', filterKey !== 'live');
+          homeBtn.classList.toggle('text-white', filterKey !== 'live');
+          homeBtn.classList.toggle('text-gray-300', filterKey === 'live');
+        }
+        if (liveBtn) {
+          liveBtn.classList.toggle('bg-rose-500/20', filterKey === 'live');
+          liveBtn.classList.toggle('text-rose-300', filterKey === 'live');
+          liveBtn.classList.toggle('text-gray-200', filterKey !== 'live');
+        }
+
         const headerBar = document.getElementById('feedHeaderBar');
         const titleEl = document.getElementById('feedActiveTitle');
         if (headerBar && titleEl) {
@@ -1222,6 +1243,9 @@
         window.__openChannelById(window.__sixtubeActiveUserChannelId, window.__sixtubeCurrentUserAccount.name);
       };
 
+      // =========================================================================
+      // MOTOR 3D / 4DGS + ESCENA CONCIERTO + AULA UNIVERSITARIA + AUDIO HRTF + SPEECH
+      // =========================================================================
       let THREE = null;
       let OrbitControls = null;
       let scene = null;
@@ -1237,7 +1261,7 @@
       let baseDogIds = null;
       let grassAndTreesGroup = null;
       let concertGroup = null;
-      let universityLectureGroup = null;
+      let lectureGroup = null;
 
       let activeDuration = 60.0;
       const INIT_CAM_POS = { x: 0.0, y: 1.5, z: 6.0 };
@@ -1328,10 +1352,16 @@
         }
       };
 
+      const LECTURE_SPEECH_LINES = [
+        'Bienvenidos a la clase en directo de física volumétrica en seis grados de libertad y audio espacial HRTF.',
+        'Cuando os desplazáis por el aula, la posición relativa entre vuestro oído y la fuente sonora cambia en las tres dimensiones.',
+        'Las funciones de transferencia relacionadas con la cabeza modelan los retardos interaurales y los filtros espectrales del pabellón auditivo.',
+        'Observen en la pizarra cómo la proyección volumétrica permite inspeccionar una escena desde cualquier ángulo sin perder coherencia espacial.'
+      ];
+
       const playerState = {
         initialized: false,
         isPlaying: true,
-        isLiveStream: false,
         elapsedTime: 0,
         isScrubbing: false,
         dofMode: '6dof',
@@ -1341,99 +1371,101 @@
         isMuted: false,
         audioReady: false,
         usingExternalVideo: false,
-        currentSceneType: 'dog'
+        currentSceneType: 'dog', // 'dog' | 'concert' | 'lecture'
+        isLiveScene: false
       };
-
-      const LECTURE_SPEECH_LINES = [
-        'Bienvenidos a la clase de hoy sobre física volumétrica en seis grados de libertad.',
-        'A diferencia del vídeo plano en dos dimensiones o tres grados de libertad, aquí podéis caminar libremente por todo el aula.',
-        'Observad en la pizarra la proyección perspectiva multicámara que reconstruye cada punto tridimensional en tiempo real.',
-        'Mediante el modelo cuatro D Gaussian Splatting representamos la geometría y el movimiento continuo de la escena.',
-        'Al mismo tiempo, el motor binaural H R T F adapta mi voz según vuestra distancia y ángulo de escucha en la sala.'
-      ];
-      let lectureSpeechIdx = 0;
-      let lectureSpeechTimer = null;
-
-      function stopProfessorSpeech() {
-        clearTimeout(lectureSpeechTimer);
-        lectureSpeechTimer = null;
-        if ('speechSynthesis' in window) {
-          try { window.speechSynthesis.cancel(); } catch (_) {}
-        }
-      }
-
-      function scheduleProfessorSpeechLoop() {
-        clearTimeout(lectureSpeechTimer);
-        const watchHidden = document.getElementById('watchPlayerView')?.classList.contains('hidden');
-        if (watchHidden || !playerState.isPlaying || playerState.usingExternalVideo || playerState.currentSceneType !== 'lecture') {
-          stopProfessorSpeech();
-          return;
-        }
-        if (playerState.isMuted || playerState.volume <= 0.001 || !('speechSynthesis' in window)) {
-          return;
-        }
-        try {
-          window.speechSynthesis.cancel();
-          const line = LECTURE_SPEECH_LINES[lectureSpeechIdx % LECTURE_SPEECH_LINES.length];
-          lectureSpeechIdx++;
-          const utter = new SpeechSynthesisUtterance(line);
-          utter.lang = 'es-ES';
-          utter.rate = 1.0;
-          utter.volume = Math.max(0, Math.min(1, playerState.volume));
-          utter.onend = () => {
-            lectureSpeechTimer = setTimeout(scheduleProfessorSpeechLoop, 650);
-          };
-          utter.onerror = () => {
-            lectureSpeechTimer = setTimeout(scheduleProfessorSpeechLoop, 1800);
-          };
-          window.speechSynthesis.speak(utter);
-        } catch (_) {}
-      }
-
-      function syncLivePlaybackControlsUI(isLive) {
-        playerState.isLiveStream = Boolean(isLive);
-        const timelineRow = document.getElementById('playerTimelineRow');
-        const seekBackBtn = document.getElementById('playerSeekBackBtn');
-        const seekFwdBtn = document.getElementById('playerSeekFwdBtn');
-        const playPauseBtn = document.getElementById('playerPlayPauseBtn');
-        const livePill = document.getElementById('playerLiveStatusPill');
-
-        if (timelineRow) {
-          timelineRow.classList.toggle('hidden', playerState.isLiveStream);
-          timelineRow.classList.toggle('flex', !playerState.isLiveStream);
-        }
-        if (seekBackBtn) seekBackBtn.classList.toggle('hidden', playerState.isLiveStream);
-        if (seekFwdBtn) seekFwdBtn.classList.toggle('hidden', playerState.isLiveStream);
-        if (playPauseBtn) {
-          playPauseBtn.classList.toggle('hidden', playerState.isLiveStream);
-          playPauseBtn.classList.toggle('flex', !playerState.isLiveStream);
-        }
-        if (livePill) {
-          livePill.classList.toggle('hidden', !playerState.isLiveStream);
-          livePill.classList.toggle('inline-flex', playerState.isLiveStream);
-        }
-      }
 
       const barkVisualPulses = [0, 0];
       const bandPulses = [0, 0, 0];
-      let professorVoicePulse = 0;
+      let lecturePulse = 0;
       let currentDogMuzzleWorldPositions = null;
       let currentBandWorldPositions = null;
-      let currentProfessorWorldPosition = null;
+      let currentLectureWorldPosition = null;
       let audioCtx = null;
       let masterGain = null;
       let sharedNoiseBuffer = null;
       let barkIntervalId = null;
       let bandIntervalId = null;
-      let lectureIntervalId = null;
+      let lectureSpeechTimerId = null;
+      let lectureSpeechIndex = 0;
       let dogEmitters = [];
       let bandEmitters = [];
-      let professorEmitter = null;
+      let lectureEmitter = null;
       let drumStickL = null, drumStickR = null, cymbalMesh = null, guitaristGroup = null, singerGroup = null, singerMic = null;
-      let professorGroup = null, professorRightArm = null, professorHead = null;
+      let professorGroup = null, profRightArm = null, profLeftArm = null, profHead = null;
 
       function getMediaVideoEl() {
         return document.getElementById('uploadedMediaVideo');
+      }
+
+      function stopProfessorSpeech() {
+        clearTimeout(lectureSpeechTimerId);
+        lectureSpeechTimerId = null;
+        try {
+          if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_) {}
+      }
+
+      function speakNextLectureLine() {
+        stopProfessorSpeech();
+        const watchHidden = document.getElementById('watchPlayerView')?.classList.contains('hidden');
+        if (watchHidden || !playerState.isLiveScene || !playerState.isPlaying || playerState.usingExternalVideo) return;
+
+        const line = LECTURE_SPEECH_LINES[lectureSpeechIndex % LECTURE_SPEECH_LINES.length];
+        lectureSpeechIndex++;
+        lecturePulse = 1.0;
+
+        try {
+          if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+            const utter = new SpeechSynthesisUtterance(line);
+            utter.lang = 'es-ES';
+            utter.rate = 0.98;
+            utter.pitch = 0.95;
+            utter.volume = playerState.isMuted ? 0 : Math.max(0, Math.min(1, playerState.volume));
+            utter.onstart = () => { lecturePulse = 1.0; };
+            utter.onend = () => {
+              lectureSpeechTimerId = setTimeout(() => speakNextLectureLine(), 900);
+            };
+            utter.onerror = () => {
+              lectureSpeechTimerId = setTimeout(() => speakNextLectureLine(), 3200);
+            };
+            window.speechSynthesis.speak(utter);
+            return;
+          }
+        } catch (_) {}
+
+        lectureSpeechTimerId = setTimeout(() => speakNextLectureLine(), 3600);
+      }
+
+      function syncLivePlayerLayout(sceneObj) {
+        const isLive = Boolean(sceneObj && sceneObj.isLive);
+        playerState.isLiveScene = isLive;
+
+        const timelineRow = document.getElementById('playerTimelineRow');
+        const vodControls = document.getElementById('vodPlaybackControlsGroup');
+        const liveBadge = document.getElementById('liveBadgeIndicator');
+        const liveChatSec = document.getElementById('liveChatSectionContainer');
+        const commentsSec = document.getElementById('commentsSectionContainer');
+
+        if (timelineRow) timelineRow.classList.toggle('hidden', isLive);
+        if (vodControls) vodControls.classList.toggle('hidden', isLive);
+        if (liveBadge) {
+          liveBadge.classList.toggle('hidden', !isLive);
+          liveBadge.classList.toggle('inline-flex', isLive);
+        }
+        if (liveChatSec) {
+          liveChatSec.classList.toggle('hidden', !isLive);
+          liveChatSec.classList.toggle('flex', isLive);
+        }
+        if (commentsSec) {
+          commentsSec.classList.toggle('hidden', isLive);
+          commentsSec.classList.toggle('flex', !isLive);
+        }
+        if (isLive) {
+          document.getElementById('videoEndedOverlay')?.classList.add('hidden');
+        }
       }
 
       function formatTimeSec(sec) {
@@ -1570,14 +1602,18 @@
       }
 
       function applySceneEnvironmentMode(sceneObj) {
-        const isConcert = Boolean(sceneObj && sceneObj.id === 'spatial_forest_bark');
-        const isLecture = Boolean(sceneObj && sceneObj.id === 'live_university_lecture');
-        playerState.currentSceneType = isLecture ? 'lecture' : (isConcert ? 'concert' : 'dog');
-        if (grassAndTreesGroup) grassAndTreesGroup.visible = !isConcert && !isLecture;
-        if (dogsGroup) dogsGroup.visible = !isConcert && !isLecture;
-        if (concertGroup) concertGroup.visible = isConcert;
-        if (universityLectureGroup) universityLectureGroup.visible = isLecture;
-        if (!isLecture) stopProfessorSpeech();
+        if (sceneObj && sceneObj.id === 'live_university_lecture') {
+          playerState.currentSceneType = 'lecture';
+        } else if (sceneObj && sceneObj.id === 'spatial_forest_bark') {
+          playerState.currentSceneType = 'concert';
+        } else {
+          playerState.currentSceneType = 'dog';
+        }
+
+        if (grassAndTreesGroup) grassAndTreesGroup.visible = playerState.currentSceneType === 'dog';
+        if (dogsGroup) dogsGroup.visible = playerState.currentSceneType === 'dog';
+        if (concertGroup) concertGroup.visible = playerState.currentSceneType === 'concert';
+        if (lectureGroup) lectureGroup.visible = playerState.currentSceneType === 'lecture';
       }
 
       function hashFloat(seed) {
@@ -2012,6 +2048,184 @@
         scene.add(concertGroup);
       }
 
+      function createUniversityLectureScene() {
+        lectureGroup = new THREE.Group();
+        lectureGroup.visible = false;
+
+        // Suelo del aula universitaria
+        const floorMesh = new THREE.Mesh(
+          new THREE.CircleGeometry(22, 64),
+          new THREE.MeshStandardMaterial({ color: 0x1b2230, roughness: 0.85, metalness: 0.1 })
+        );
+        floorMesh.rotation.x = -Math.PI / 2;
+        lectureGroup.add(floorMesh);
+
+        // Tarima frontal del profesor
+        const podiumDeck = new THREE.Mesh(
+          new THREE.BoxGeometry(8.8, 0.22, 3.2),
+          new THREE.MeshStandardMaterial({ color: 0x4a321f, roughness: 0.65, metalness: 0.08 })
+        );
+        podiumDeck.position.set(0, 0.11, -2.2);
+        lectureGroup.add(podiumDeck);
+
+        // Pizarra de clase con contenido técnico dibujado en CanvasTexture
+        const boardCanvas = document.createElement('canvas');
+        boardCanvas.width = 1024;
+        boardCanvas.height = 512;
+        const bCtx = boardCanvas.getContext('2d');
+        bCtx.fillStyle = '#143326';
+        bCtx.fillRect(0, 0, 1024, 512);
+        bCtx.strokeStyle = '#d6c29f';
+        bCtx.lineWidth = 10;
+        bCtx.strokeRect(8, 8, 1008, 496);
+
+        bCtx.fillStyle = '#f8fafc';
+        bCtx.font = 'bold 34px Inter, sans-serif';
+        bCtx.fillText('FÍSICA VOLUMÉTRICA 6DoF & AUDIO HRTF', 56, 78);
+
+        bCtx.fillStyle = '#fde047';
+        bCtx.font = '600 28px monospace';
+        bCtx.fillText('1. Posición 6DoF: p(t) = (x, y, z) , R(yaw, pitch, roll)', 56, 165);
+        bCtx.fillStyle = '#7dd3fc';
+        bCtx.fillText('2. Respuesta HRTF: y_L(t) = h_L(d, θ, φ) * s(t)', 56, 235);
+        bCtx.fillStyle = '#86efac';
+        bCtx.fillText('3. Paralaje 4DGS: Σ G_i(x, t) · c_i · α_i', 56, 305);
+
+        // Esquema geométrico en pizarra
+        bCtx.strokeStyle = '#f472b6';
+        bCtx.lineWidth = 3;
+        bCtx.strokeRect(640, 130, 290, 210);
+        bCtx.fillStyle = '#f9a8d4';
+        bCtx.font = '20px sans-serif';
+        bCtx.fillText('Campo Sonoro 3D', 695, 165);
+        bCtx.beginPath();
+        bCtx.arc(785, 250, 48, 0, Math.PI * 2);
+        bCtx.stroke();
+
+        const boardTex = new THREE.CanvasTexture(boardCanvas);
+        boardTex.colorSpace = THREE.SRGBColorSpace;
+        const boardMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(5.6, 2.3, 0.12),
+          new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.6 })
+        );
+        boardMesh.position.set(0, 2.05, -3.55);
+        lectureGroup.add(boardMesh);
+
+        // Atril con portátil en la tarima
+        const lecternMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.3 });
+        const lecternBase = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.05, 0.55), lecternMat);
+        lecternBase.position.set(-1.35, 0.74, -1.35);
+        const laptopScreen = new THREE.Mesh(
+          new THREE.BoxGeometry(0.42, 0.28, 0.02),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x0284c7, emissiveIntensity: 0.45 })
+        );
+        laptopScreen.position.set(-1.35, 1.4, -1.42);
+        laptopScreen.rotation.x = -0.25;
+        lectureGroup.add(lecternBase, laptopScreen);
+
+        // Profesor universitario articulado sobre la tarima
+        professorGroup = new THREE.Group();
+        professorGroup.position.set(0.55, 0.22, -1.65);
+
+        const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+        const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.78, 12), legMat);
+        legL.position.set(-0.12, 0.39, 0);
+        const legR = legL.clone();
+        legR.position.x = 0.12;
+
+        const jacketMesh = new THREE.Mesh(
+          new THREE.CapsuleGeometry(0.22, 0.56, 8, 16),
+          new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.55 })
+        );
+        jacketMesh.position.set(0, 1.12, 0);
+
+        const shirtTie = new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, 0.34, 0.04),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 })
+        );
+        shirtTie.position.set(0, 1.16, 0.21);
+
+        profHead = new THREE.Mesh(
+          new THREE.SphereGeometry(0.18, 16, 16),
+          new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.55 })
+        );
+        profHead.position.set(0, 1.62, 0.02);
+
+        const glassesFrame = new THREE.Mesh(
+          new THREE.BoxGeometry(0.22, 0.05, 0.05),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.2 })
+        );
+        glassesFrame.position.set(0, 1.63, 0.18);
+
+        const armMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.55 });
+        profLeftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.54, 10), armMat);
+        profLeftArm.position.set(-0.28, 1.16, 0.08);
+        profLeftArm.rotation.x = -0.35;
+
+        profRightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.56, 10), armMat);
+        profRightArm.position.set(0.28, 1.2, 0.15);
+        profRightArm.rotation.x = -0.75;
+
+        professorGroup.add(legL, legR, jacketMesh, shirtTie, profHead, glassesFrame, profLeftArm, profRightArm);
+        lectureGroup.add(professorGroup);
+
+        // Pupitres y estudiantes en el aula
+        const deskMat = new THREE.MeshStandardMaterial({ color: 0x78553a, roughness: 0.7 });
+        const studentColors = [0x0ea5e9, 0x10b981, 0xf59e0b, 0xa855f7, 0xec4899, 0x64748b];
+        const rowsZ = [0.6, 2.2];
+        const colsX = [-2.2, 0.0, 2.2];
+        let sIdx = 0;
+
+        rowsZ.forEach(rz => {
+          colsX.forEach(cx => {
+            const desk = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.74, 0.65), deskMat);
+            desk.position.set(cx, 0.37, rz);
+            lectureGroup.add(desk);
+
+            const student = new THREE.Group();
+            const col = studentColors[sIdx % studentColors.length];
+            sIdx++;
+            const sBody = new THREE.Mesh(
+              new THREE.CapsuleGeometry(0.18, 0.44, 6, 12),
+              new THREE.MeshStandardMaterial({ color: col, roughness: 0.75 })
+            );
+            sBody.position.set(0, 0.72, 0.38);
+            const sHead = new THREE.Mesh(
+              new THREE.SphereGeometry(0.14, 12, 12),
+              new THREE.MeshStandardMaterial({ color: 0xe0ac69, roughness: 0.6 })
+            );
+            sHead.position.set(0, 1.12, 0.38);
+            student.add(sBody, sHead);
+            student.position.set(cx, 0, rz);
+            lectureGroup.add(student);
+          });
+        });
+
+        currentLectureWorldPosition = new THREE.Vector3(0.55, 1.65, -1.45);
+        scene.add(lectureGroup);
+      }
+
+      function animateLectureScene(timeSec) {
+        if (!lectureGroup || !lectureGroup.visible || !professorGroup) return;
+        const talkWave = Math.max(lecturePulse, Math.abs(Math.sin(timeSec * 6.5)) * 0.65);
+        professorGroup.position.x = 0.55 + Math.sin(timeSec * 0.65) * 0.55;
+        professorGroup.rotation.y = Math.sin(timeSec * 0.85) * 0.16;
+
+        if (profHead) {
+          profHead.rotation.x = Math.sin(timeSec * 9.0) * 0.05 * talkWave;
+          profHead.rotation.y = Math.sin(timeSec * 1.4) * 0.12;
+        }
+        if (profRightArm) {
+          profRightArm.rotation.x = -0.8 - Math.sin(timeSec * 3.2) * 0.25 - talkWave * 0.22;
+        }
+        if (profLeftArm) {
+          profLeftArm.rotation.x = -0.35 + Math.cos(timeSec * 2.6) * 0.18;
+        }
+        if (currentLectureWorldPosition) {
+          currentLectureWorldPosition.set(professorGroup.position.x, 1.65, -1.45);
+        }
+      }
+
       function animateConcertStage(timeSec) {
         if (!concertGroup || !concertGroup.visible) return;
         const p0 = bandPulses[0] || 0;
@@ -2032,190 +2246,6 @@
         if (singerGroup) {
           singerGroup.position.y = 0.35 + Math.abs(Math.sin(timeSec * 4.2 + 0.6)) * 0.025 + p2 * 0.02;
           singerGroup.rotation.x = -p2 * 0.12;
-        }
-      }
-
-      function createUniversityLectureScene() {
-        universityLectureGroup = new THREE.Group();
-        universityLectureGroup.visible = false;
-
-        // Suelo del aula universitaria
-        const hallFloor = new THREE.Mesh(
-          new THREE.PlaneGeometry(18, 18),
-          new THREE.MeshStandardMaterial({ color: 0x161a24, roughness: 0.85, metalness: 0.08 })
-        );
-        hallFloor.rotation.x = -Math.PI / 2;
-        universityLectureGroup.add(hallFloor);
-
-        // Tarima del profesor
-        const podiumDeck = new THREE.Mesh(
-          new THREE.BoxGeometry(8.8, 0.28, 3.4),
-          new THREE.MeshStandardMaterial({ color: 0x4a2e1b, roughness: 0.6, metalness: 0.08 })
-        );
-        podiumDeck.position.set(0, 0.14, -2.4);
-        universityLectureGroup.add(podiumDeck);
-
-        // Pared frontal del aula y pizarra universitaria con fórmulas 6DoF / HRTF
-        const frontWall = new THREE.Mesh(
-          new THREE.BoxGeometry(12.0, 4.8, 0.25),
-          new THREE.MeshStandardMaterial({ color: 0x1e2534, roughness: 0.9 })
-        );
-        frontWall.position.set(0, 2.4, -4.1);
-        universityLectureGroup.add(frontWall);
-
-        const boardCanvas = document.createElement('canvas');
-        boardCanvas.width = 1024;
-        boardCanvas.height = 512;
-        const bCtx = boardCanvas.getContext('2d');
-        bCtx.fillStyle = '#0f3828';
-        bCtx.fillRect(0, 0, 1024, 512);
-        bCtx.strokeStyle = '#92623a';
-        bCtx.lineWidth = 18;
-        bCtx.strokeRect(9, 9, 1006, 494);
-
-        bCtx.fillStyle = '#f8fafc';
-        bCtx.font = 'bold 34px sans-serif';
-        bCtx.fillText('UNIVERSIDAD · FÍSICA VOLUMÉTRICA 6DoF & AUDIO HRTF', 48, 76);
-
-        bCtx.strokeStyle = 'rgba(255,255,255,0.35)';
-        bCtx.lineWidth = 2;
-        bCtx.beginPath();
-        bCtx.moveTo(48, 98);
-        bCtx.lineTo(976, 98);
-        bCtx.stroke();
-
-        bCtx.fillStyle = '#bae6fd';
-        bCtx.font = '26px monospace';
-        bCtx.fillText('1. Proyección Perspectiva:   x_i ~ K_i [ R_i | t_i ] X_w', 54, 158);
-        bCtx.fillText('2. Reconstrucción 4DGS:      G(x, t) = exp( -1/2 (x - u(t))^T E^-1 (x - u(t)) )', 54, 218);
-        bCtx.fillStyle = '#fde68a';
-        bCtx.fillText('3. Convolución Binaural:     y_L,R(t) = s(t) * h_L,R(theta, phi, r)', 54, 278);
-
-        bCtx.fillStyle = '#a7f3d0';
-        bCtx.font = '22px sans-serif';
-        bCtx.fillText('• Traslación libre (X, Y, Z) + Rotación (Yaw, Pitch, Roll) en tiempo real', 54, 352);
-        bCtx.fillText('• Atenuación inversa con la distancia y filtrado interaural ITD / ILD', 54, 396);
-
-        const boardTex = new THREE.CanvasTexture(boardCanvas);
-        boardTex.colorSpace = THREE.SRGBColorSpace;
-        const blackboard = new THREE.Mesh(
-          new THREE.PlaneGeometry(5.6, 2.55),
-          new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.72 })
-        );
-        blackboard.position.set(0, 2.25, -3.96);
-        universityLectureGroup.add(blackboard);
-
-        // Atril del profesor con portátil
-        const lectern = new THREE.Mesh(
-          new THREE.BoxGeometry(0.72, 1.12, 0.52),
-          new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.55 })
-        );
-        lectern.position.set(-1.35, 0.84, -1.75);
-        const laptopBase = new THREE.Mesh(
-          new THREE.BoxGeometry(0.38, 0.025, 0.26),
-          new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 })
-        );
-        laptopBase.position.set(-1.35, 1.42, -1.75);
-        const laptopScreen = new THREE.Mesh(
-          new THREE.BoxGeometry(0.38, 0.24, 0.02),
-          new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55 })
-        );
-        laptopScreen.position.set(-1.35, 1.53, -1.86);
-        laptopScreen.rotation.x = -0.25;
-        universityLectureGroup.add(lectern, laptopBase, laptopScreen);
-
-        // Profesor de universidad dando clase
-        professorGroup = new THREE.Group();
-        professorGroup.position.set(0.25, 0.28, -2.35);
-
-        const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
-        const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.82, 14), legMat);
-        legL.position.set(-0.11, 0.41, 0);
-        const legR = legL.clone();
-        legR.position.x = 0.11;
-
-        const blazerMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
-        const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.56, 10, 18), blazerMat);
-        torso.position.set(0, 1.12, 0);
-
-        const shirtTie = new THREE.Mesh(
-          new THREE.BoxGeometry(0.11, 0.42, 0.05),
-          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 })
-        );
-        shirtTie.position.set(0, 1.18, 0.19);
-
-        professorHead = new THREE.Group();
-        professorHead.position.set(0, 1.64, 0.02);
-        const headSphere = new THREE.Mesh(
-          new THREE.SphereGeometry(0.175, 18, 18),
-          new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.55 })
-        );
-        const hairCap = new THREE.Mesh(
-          new THREE.SphereGeometry(0.18, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
-          new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.8 })
-        );
-        hairCap.position.y = 0.02;
-        const glasses = new THREE.Mesh(
-          new THREE.BoxGeometry(0.22, 0.045, 0.04),
-          new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.2 })
-        );
-        glasses.position.set(0, 0.02, 0.165);
-        professorHead.add(headSphere, hairCap, glasses);
-
-        const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.44, 8, 12), blazerMat);
-        armL.position.set(-0.27, 1.12, 0.04);
-        armL.rotation.z = 0.14;
-
-        professorRightArm = new THREE.Group();
-        professorRightArm.position.set(0.27, 1.34, 0.04);
-        const armRMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.44, 8, 12), blazerMat);
-        armRMesh.position.set(0, -0.22, 0.12);
-        armRMesh.rotation.x = -0.65;
-        const pointerStick = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.008, 0.012, 0.78, 8),
-          new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.6, roughness: 0.3 })
-        );
-        pointerStick.position.set(0, -0.34, 0.46);
-        pointerStick.rotation.x = -1.05;
-        professorRightArm.add(armRMesh, pointerStick);
-
-        professorGroup.add(legL, legR, torso, shirtTie, professorHead, armL, professorRightArm);
-        universityLectureGroup.add(professorGroup);
-
-        // Filas de pupitres universitarios frente a la tarima
-        const deskWoodMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.65 });
-        const deskFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 });
-        [-2.4, 0, 2.4].forEach(dx => {
-          [0.9, 2.5].forEach(dz => {
-            const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.06, 0.62), deskWoodMat);
-            deskTop.position.set(dx, 0.74, dz);
-            const legA = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.74, 0.5), deskFrameMat);
-            legA.position.set(dx - 0.82, 0.37, dz);
-            const legB = legA.clone();
-            legB.position.x = dx + 0.82;
-            universityLectureGroup.add(deskTop, legA, legB);
-          });
-        });
-
-        currentProfessorWorldPosition = new THREE.Vector3(0.25, 1.85, -2.2);
-        scene.add(universityLectureGroup);
-      }
-
-      function animateUniversityLecture(timeSec) {
-        if (!universityLectureGroup || !universityLectureGroup.visible || !professorGroup) return;
-        const walkX = 0.25 + Math.sin(timeSec * 0.65) * 0.85;
-        professorGroup.position.x = walkX;
-        professorGroup.position.y = 0.28 + Math.abs(Math.sin(timeSec * 3.2)) * 0.012;
-        if (professorRightArm) {
-          professorRightArm.rotation.x = -0.25 + Math.sin(timeSec * 2.4) * 0.22;
-          professorRightArm.rotation.y = Math.cos(timeSec * 1.4) * 0.25;
-        }
-        if (professorHead) {
-          professorHead.rotation.y = Math.sin(timeSec * 1.1) * 0.28;
-          professorHead.rotation.x = Math.sin(timeSec * 3.8) * 0.04 + professorVoicePulse * 0.06;
-        }
-        if (currentProfessorWorldPosition) {
-          currentProfessorWorldPosition.set(walkX, 1.85, -2.2);
         }
       }
 
@@ -2560,48 +2590,6 @@
         barkVisualPulses[dogIndex] = 1.0;
       }
 
-      async function triggerProfessorSpeechSyllable() {
-        if (!audioCtx || !masterGain || playerState.isMuted || playerState.volume <= 0.001) return;
-        if (audioCtx.state !== 'running') {
-          try { await audioCtx.resume(); } catch (_) {}
-        }
-        if (!professorEmitter || !professorEmitter.panner || !currentProfessorWorldPosition) return;
-        setPannerPos(
-          professorEmitter.panner,
-          currentProfessorWorldPosition.x,
-          currentProfessorWorldPosition.y,
-          currentProfessorWorldPosition.z
-        );
-
-        const now = audioCtx.currentTime;
-        const duration = 0.16;
-        const pitchBase = 128 + (Math.random() - 0.5) * 26;
-
-        const voiceOsc = audioCtx.createOscillator();
-        voiceOsc.type = 'sawtooth';
-        voiceOsc.frequency.setValueAtTime(pitchBase, now);
-        voiceOsc.frequency.linearRampToValueAtTime(pitchBase * 1.08, now + duration * 0.5);
-        voiceOsc.frequency.linearRampToValueAtTime(pitchBase * 0.92, now + duration);
-
-        const formant = audioCtx.createBiquadFilter();
-        formant.type = 'bandpass';
-        formant.frequency.setValueAtTime(620 + Math.random() * 340, now);
-        formant.Q.value = 3.2;
-
-        const env = audioCtx.createGain();
-        env.gain.setValueAtTime(0.001, now);
-        env.gain.linearRampToValueAtTime(0.14, now + 0.025);
-        env.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-        voiceOsc.connect(formant);
-        formant.connect(env);
-        env.connect(professorEmitter.panner);
-
-        voiceOsc.start(now);
-        voiceOsc.stop(now + duration + 0.01);
-        professorVoicePulse = 1.0;
-      }
-
       async function triggerBandSource(roleIndex) {
         if (!audioCtx || !masterGain || playerState.isMuted || playerState.volume <= 0.001) return;
         if (audioCtx.state !== 'running') {
@@ -2666,6 +2654,28 @@
         bandPulses[roleIndex] = 1.0;
       }
 
+      async function triggerLectureCadencePulse() {
+        if (!audioCtx || !masterGain || playerState.isMuted || playerState.volume <= 0.001) return;
+        if (audioCtx.state !== 'running') {
+          try { await audioCtx.resume(); } catch (_) {}
+        }
+        if (!lectureEmitter || !lectureEmitter.panner || !currentLectureWorldPosition) return;
+        setPannerPos(lectureEmitter.panner, currentLectureWorldPosition.x, currentLectureWorldPosition.y, currentLectureWorldPosition.z);
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(165 + Math.random() * 45, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(lectureEmitter.panner);
+        osc.start(now);
+        osc.stop(now + 0.24);
+        lecturePulse = Math.max(lecturePulse, 0.75);
+      }
+
       async function ensureSpatialAudio() {
         if (playerState.usingExternalVideo) return;
         if (!THREE || !currentDogMuzzleWorldPositions) return;
@@ -2702,21 +2712,16 @@
             em.panner = panner;
           });
 
-          if (professorEmitter && currentProfessorWorldPosition) {
-            const pPanner = audioCtx.createPanner();
-            pPanner.panningModel = 'HRTF';
-            pPanner.distanceModel = 'inverse';
-            pPanner.refDistance = 1.8;
-            pPanner.maxDistance = 30.0;
-            pPanner.rolloffFactor = 1.0;
-            setPannerPos(
-              pPanner,
-              currentProfessorWorldPosition.x,
-              currentProfessorWorldPosition.y,
-              currentProfessorWorldPosition.z
-            );
-            pPanner.connect(masterGain);
-            professorEmitter.panner = pPanner;
+          if (lectureEmitter && currentLectureWorldPosition) {
+            const panner = audioCtx.createPanner();
+            panner.panningModel = 'HRTF';
+            panner.distanceModel = 'inverse';
+            panner.refDistance = 1.6;
+            panner.maxDistance = 30.0;
+            panner.rolloffFactor = 1.0;
+            setPannerPos(panner, currentLectureWorldPosition.x, currentLectureWorldPosition.y, currentLectureWorldPosition.z);
+            panner.connect(masterGain);
+            lectureEmitter.panner = panner;
           }
         }
         if (audioCtx.state !== 'running') {
@@ -2745,20 +2750,15 @@
           bandIntervalId = setInterval(() => {
             const watchHidden = document.getElementById('watchPlayerView')?.classList.contains('hidden');
             if (watchHidden || !playerState.isPlaying || playerState.usingExternalVideo) return;
-            if (playerState.currentSceneType !== 'concert') return;
-            triggerBandSource(0);
-            if (beatStep % 2 === 0) triggerBandSource(1);
-            if (beatStep % 2 === 1) triggerBandSource(2);
-            beatStep++;
+            if (playerState.currentSceneType === 'concert') {
+              triggerBandSource(0);
+              if (beatStep % 2 === 0) triggerBandSource(1);
+              if (beatStep % 2 === 1) triggerBandSource(2);
+              beatStep++;
+            } else if (playerState.currentSceneType === 'lecture') {
+              triggerLectureCadencePulse();
+            }
           }, 620);
-
-          clearInterval(lectureIntervalId);
-          lectureIntervalId = setInterval(() => {
-            const watchHidden = document.getElementById('watchPlayerView')?.classList.contains('hidden');
-            if (watchHidden || !playerState.isPlaying || playerState.usingExternalVideo) return;
-            if (playerState.currentSceneType !== 'lecture') return;
-            triggerProfessorSpeechSyllable();
-          }, 340);
         }
 
         if (playerState.currentSceneType === 'concert') {
@@ -2766,8 +2766,7 @@
           setTimeout(() => { if (playerState.isPlaying) triggerBandSource(1); }, 180);
           setTimeout(() => { if (playerState.isPlaying) triggerBandSource(2); }, 360);
         } else if (playerState.currentSceneType === 'lecture') {
-          triggerProfessorSpeechSyllable();
-          scheduleProfessorSpeechLoop();
+          speakNextLectureLine();
         }
       }
 
@@ -2846,11 +2845,11 @@
         ];
         bandEmitters.forEach(em => beaconGroup.add(em.mesh));
 
-        professorEmitter = {
+        lectureEmitter = {
           panner: null,
-          mesh: new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 14), new THREE.MeshBasicMaterial({ color: 0x10b981 }))
+          mesh: new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 14), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }))
         };
-        beaconGroup.add(professorEmitter.mesh);
+        beaconGroup.add(lectureEmitter.mesh);
 
         grassAndTreesGroup = new THREE.Group();
         scene.add(grassAndTreesGroup);
@@ -2864,6 +2863,7 @@
 
         createConcertStageScene();
         createUniversityLectureScene();
+
         const activeScObj = window.__getSixtubeSceneById(window.__sixtubeState.activeSceneId);
         applySceneEnvironmentMode(activeScObj);
 
@@ -2890,18 +2890,18 @@
           if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
           if (e.key === ' ') {
             const watchHidden = document.getElementById('watchPlayerView')?.classList.contains('hidden');
-            if (!watchHidden && !playerState.isLiveStream) {
+            if (!watchHidden && !playerState.isLiveScene) {
               e.preventDefault();
               togglePlayPause();
               return;
             }
           }
           if (e.key === 'ArrowLeft') {
-            if (!playerState.isLiveStream) seekPlayerTo(playerState.elapsedTime - 5);
+            if (!playerState.isLiveScene) seekPlayerTo(playerState.elapsedTime - 5);
             return;
           }
           if (e.key === 'ArrowRight') {
-            if (!playerState.isLiveStream) seekPlayerTo(playerState.elapsedTime + 5);
+            if (!playerState.isLiveScene) seekPlayerTo(playerState.elapsedTime + 5);
             return;
           }
           keys.add(e.key.toLowerCase());
@@ -2978,7 +2978,7 @@
         wrapper.addEventListener('pointerup', e => {
           const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
           const elapsed = performance.now() - downTime;
-          if (dist < 6 && elapsed < 320 && !playerState.isLiveStream) {
+          if (dist < 6 && elapsed < 320 && !playerState.isLiveScene) {
             togglePlayPause();
           }
         });
@@ -3079,7 +3079,11 @@
           }
 
           const vidEl = getMediaVideoEl();
-          if (playerState.usingExternalVideo && vidEl) {
+          if (playerState.isLiveScene) {
+            if (playerState.isPlaying) {
+              playerState.elapsedTime += dt;
+            }
+          } else if (playerState.usingExternalVideo && vidEl) {
             if (!playerState.isScrubbing) {
               playerState.elapsedTime = Math.min(activeDuration, vidEl.currentTime || 0);
               if (vidEl.ended || playerState.elapsedTime >= activeDuration - 0.05) {
@@ -3092,7 +3096,7 @@
             }
           } else if (playerState.isPlaying && !playerState.isScrubbing) {
             playerState.elapsedTime += dt;
-            if (!playerState.isLiveStream && playerState.elapsedTime >= activeDuration) {
+            if (playerState.elapsedTime >= activeDuration) {
               playerState.elapsedTime = activeDuration;
               playerState.isPlaying = false;
               const ppBtn = document.getElementById('playerPlayPauseBtn');
@@ -3100,9 +3104,7 @@
               document.getElementById('videoEndedOverlay')?.classList.remove('hidden');
             }
           }
-          if (!playerState.isLiveStream) {
-            syncScrubberUI();
-          }
+          syncScrubberUI();
 
           for (let d = 0; d < barkVisualPulses.length; d++) {
             if (barkVisualPulses[d] > 0.001) {
@@ -3114,36 +3116,21 @@
               bandPulses[b] = Math.max(0, bandPulses[b] - dt * 4.5);
             }
           }
-          if (professorVoicePulse > 0.001) {
-            professorVoicePulse = Math.max(0, professorVoicePulse - dt * 5.0);
+          if (lecturePulse > 0.001) {
+            lecturePulse = Math.max(0, lecturePulse - dt * 2.4);
           }
 
           animateDogs4D(playerState.elapsedTime);
           animateConcertStage(playerState.elapsedTime);
-          animateUniversityLecture(playerState.elapsedTime);
+          animateLectureScene(playerState.elapsedTime);
 
-          if (playerState.currentSceneType === 'lecture') {
-            dogEmitters.forEach(em => { em.mesh.visible = false; });
-            bandEmitters.forEach(em => { em.mesh.visible = false; });
-            if (professorEmitter && currentProfessorWorldPosition) {
-              professorEmitter.mesh.visible = true;
-              professorEmitter.mesh.position.copy(currentProfessorWorldPosition);
-              const sc = 1.0 + professorVoicePulse * 0.85;
-              professorEmitter.mesh.scale.set(sc, sc, sc);
-              if (professorEmitter.panner) {
-                setPannerPos(
-                  professorEmitter.panner,
-                  currentProfessorWorldPosition.x,
-                  currentProfessorWorldPosition.y,
-                  currentProfessorWorldPosition.z
-                );
-              }
-            }
+          if (playerState.currentSceneType === 'lecture' && lectureEmitter && currentLectureWorldPosition) {
+            lectureEmitter.mesh.position.copy(currentLectureWorldPosition);
+            const sc = 1.0 + lecturePulse * 0.7;
+            lectureEmitter.mesh.scale.set(sc, sc, sc);
+            if (lectureEmitter.panner) setPannerPos(lectureEmitter.panner, currentLectureWorldPosition.x, currentLectureWorldPosition.y, currentLectureWorldPosition.z);
           } else if (playerState.currentSceneType === 'concert') {
-            dogEmitters.forEach(em => { em.mesh.visible = false; });
-            if (professorEmitter) professorEmitter.mesh.visible = false;
             bandEmitters.forEach(em => {
-              em.mesh.visible = true;
               const pos = currentBandWorldPositions[em.roleIndex];
               em.mesh.position.copy(pos);
               const sc = 1.0 + (bandPulses[em.roleIndex] || 0) * 0.85;
@@ -3151,10 +3138,7 @@
               if (em.panner) setPannerPos(em.panner, pos.x, pos.y, pos.z);
             });
           } else {
-            bandEmitters.forEach(em => { em.mesh.visible = false; });
-            if (professorEmitter) professorEmitter.mesh.visible = false;
             dogEmitters.forEach(em => {
-              em.mesh.visible = true;
               const m = currentDogMuzzleWorldPositions[em.dogIndex];
               em.mesh.position.copy(m);
               const sc = 1.0 + (barkVisualPulses[em.dogIndex] || 0) * 0.9;
@@ -3195,21 +3179,23 @@
       }
 
       async function openWatchPlayer(sceneId) {
+        stopProfessorSpeech();
         const sceneObj = window.__getSixtubeSceneById(sceneId);
         window.__sixtubeState.activeSceneId = sceneObj.id;
+        syncLivePlayerLayout(sceneObj);
 
         if (!window.__sixtubeState.historyIds.includes(sceneObj.id)) {
           window.__sixtubeState.historyIds.unshift(sceneObj.id);
         }
         window.__sixtubeState.viewsMap[sceneObj.id] = (window.__sixtubeState.viewsMap[sceneObj.id] ?? sceneObj.views ?? 0) + 1;
-        window.__persistSixtubeLibrary();
+        if (typeof window.__persistSixtubeLibrary === 'function') window.__persistSixtubeLibrary();
 
         const fmtTag = formatFormatBadge(sceneObj.format);
         const titleEl = document.getElementById('watchVideoTitle');
         const metaEl = document.getElementById('watchVideoMeta');
         const descEl = document.getElementById('watchVideoDescription');
         if (titleEl) titleEl.textContent = sceneObj.title;
-        if (metaEl) metaEl.textContent = `${sceneObj.channel} · ${formatViews(window.__sixtubeState.viewsMap[sceneObj.id])} visualizaciones · ${fmtTag}`;
+        if (metaEl) metaEl.textContent = `${sceneObj.channel} · ${formatViews(window.__sixtubeState.viewsMap[sceneObj.id])} ${sceneObj.isLive ? 'espectadores' : 'visualizaciones'} · ${fmtTag}`;
         if (descEl) descEl.textContent = sceneObj.description || '';
 
         window.__syncWatchActionButtons(sceneObj.id);
@@ -3224,7 +3210,6 @@
         const loader = document.getElementById('playerLoaderOverlay');
         playerState.elapsedTime = 0;
         playerState.isPlaying = true;
-        syncLivePlaybackControlsUI(Boolean(sceneObj.isLive));
         const ppBtn = document.getElementById('playerPlayPauseBtn');
         if (ppBtn) ppBtn.textContent = '❚❚';
         document.getElementById('videoEndedOverlay')?.classList.add('hidden');
@@ -3272,7 +3257,7 @@
       }
 
       function seekPlayerTo(targetSec) {
-        if (playerState.isLiveStream) return;
+        if (playerState.isLiveScene) return;
         const clamped = Math.max(0, Math.min(activeDuration, Number.isFinite(targetSec) ? targetSec : 0));
         playerState.elapsedTime = clamped;
         const vidEl = getMediaVideoEl();
@@ -3285,9 +3270,11 @@
         syncScrubberUI();
       }
 
+      // Controles del reproductor
       const slider = document.getElementById('playerTimelineSlider');
-      slider?.addEventListener('pointerdown', () => { playerState.isScrubbing = true; });
+      slider?.addEventListener('pointerdown', () => { if (!playerState.isLiveScene) playerState.isScrubbing = true; });
       slider?.addEventListener('input', e => {
+        if (playerState.isLiveScene) return;
         const val = Math.max(0, Math.min(activeDuration, parseFloat(e.target.value) || 0));
         playerState.elapsedTime = val;
         const vidEl = getMediaVideoEl();
@@ -3304,6 +3291,7 @@
       window.addEventListener('pointerup', () => { playerState.isScrubbing = false; });
 
       function restartPlaybackFromZero() {
+        if (playerState.isLiveScene) return;
         playerState.elapsedTime = 0;
         playerState.isPlaying = true;
         const ppBtn = document.getElementById('playerPlayPauseBtn');
@@ -3320,7 +3308,7 @@
       }
 
       function togglePlayPause() {
-        if (playerState.isLiveStream) return;
+        if (playerState.isLiveScene) return;
         const ppBtn = document.getElementById('playerPlayPauseBtn');
         if (!playerState.isPlaying && playerState.elapsedTime >= activeDuration - 0.05) {
           restartPlaybackFromZero();
@@ -3351,6 +3339,7 @@
         btn.addEventListener('click', () => applyDofMode(btn.getAttribute('data-dof')));
       });
 
+      // Sonido y volumen
       document.getElementById('playerSoundToggleBtn')?.addEventListener('click', () => {
         ensureSpatialAudio();
         playerState.isMuted = !playerState.isMuted;
@@ -3359,10 +3348,13 @@
         if (masterGain && audioCtx) {
           masterGain.gain.setValueAtTime(playerState.isMuted ? 0 : playerState.volume, audioCtx.currentTime);
         }
-        if (playerState.isMuted) stopProfessorSpeech();
-        else if (playerState.currentSceneType === 'lecture') scheduleProfessorSpeechLoop();
         const vidEl = getMediaVideoEl();
         if (vidEl) vidEl.muted = playerState.isMuted;
+        if (playerState.isMuted) {
+          stopProfessorSpeech();
+        } else if (playerState.currentSceneType === 'lecture' && playerState.isLiveScene) {
+          speakNextLectureLine();
+        }
       });
 
       document.getElementById('playerVolumeSlider')?.addEventListener('input', e => {
@@ -3374,8 +3366,6 @@
         if (masterGain && audioCtx) {
           masterGain.gain.setValueAtTime(playerState.isMuted ? 0 : playerState.volume, audioCtx.currentTime);
         }
-        if (playerState.isMuted) stopProfessorSpeech();
-        else if (playerState.currentSceneType === 'lecture' && !lectureSpeechTimer) scheduleProfessorSpeechLoop();
         const vidEl = getMediaVideoEl();
         if (vidEl) {
           vidEl.volume = playerState.volume;
@@ -3383,6 +3373,7 @@
         }
       });
 
+      // Ajustes (Calidad + Idioma + Emisores HRTF)
       document.getElementById('playerSettingsBtn')?.addEventListener('click', e => {
         e.stopPropagation();
         const pop = document.getElementById('playerSettingsPopover');
@@ -3423,10 +3414,8 @@
         else document.exitFullscreen().catch(() => {});
       });
 
-      document.getElementById('goHomeLogoBtn')?.addEventListener('click', () => {
-        stopProfessorSpeech();
-        window.__setSixtubeFeedFilter('all', '');
-      });
+      // Navegación catálogo y barra lateral
+      document.getElementById('goHomeLogoBtn')?.addEventListener('click', () => window.__setSixtubeFeedFilter('all', ''));
       document.getElementById('backToHomeBtn')?.addEventListener('click', () => {
         stopProfessorSpeech();
         const vidEl = getMediaVideoEl();
@@ -3438,14 +3427,8 @@
         showMainView('home');
         window.__renderSixtubeHomeGrid();
       });
-      document.getElementById('sideNavHomeBtn')?.addEventListener('click', () => {
-        stopProfessorSpeech();
-        window.__setSixtubeFeedFilter('all', '');
-      });
-      document.getElementById('sideNavLiveBtn')?.addEventListener('click', () => {
-        stopProfessorSpeech();
-        window.__setSixtubeFeedFilter('live', 'Transmisiones en directo');
-      });
+      document.getElementById('sideNavHomeBtn')?.addEventListener('click', () => window.__setSixtubeFeedFilter('all', ''));
+      document.getElementById('sideNavLiveBtn')?.addEventListener('click', () => window.__setSixtubeFeedFilter('live', 'Transmisiones en directo'));
       document.getElementById('sideOpenMyChannelBtn')?.addEventListener('click', () => window.__openMyUserChannel());
       document.getElementById('sideSavedBtn')?.addEventListener('click', () => window.__setSixtubeFeedFilter('saved', 'Escenas guardadas'));
       document.getElementById('sideLikedBtn')?.addEventListener('click', () => window.__setSixtubeFeedFilter('liked', 'Escenas que me gustan'));
@@ -3457,6 +3440,7 @@
         window.__renderSixtubeHomeGrid();
       });
 
+      // Acciones del reproductor (Suscribirse, Me gusta, Guardar, Eliminar vídeo)
       document.getElementById('watchSubscribeBtn')?.addEventListener('click', () => {
         window.__toggleSubscribeSixtubeChannel(window.__sixtubeState.activeSceneId);
       });
@@ -3473,6 +3457,7 @@
         window.__showSixtubeToast('🗑️ Vídeo eliminado de tu canal');
       });
 
+      // Modal Subir Vídeo
       const uploadModal = document.getElementById('uploadSceneModal');
       let pendingUploadedFile = null;
       let pendingUploadedUrl = null;
@@ -3565,6 +3550,7 @@
           fileName: pendingUploadedFile ? pendingUploadedFile.name : null,
           views: 0,
           isBuiltIn: false,
+          isLive: false,
           accent: 'from-sky-600/40 via-purple-600/25 to-slate-900',
           description: description || `Vídeo en formato ${formatFormatBadge(fmt)} publicado por ${curUser.name}`,
           createdAt: Date.now()
@@ -3580,6 +3566,7 @@
         window.__showSixtubeToast('🚀 Vídeo publicado en Sixtube');
       });
 
+      // Sistema de Autenticación + Perfil + Copia de seguridad JSON (solo correo y contraseña)
       const authModal = document.getElementById('authAccountModal');
       const signInForm = document.getElementById('authSignInForm');
       const registerForm = document.getElementById('authRegisterForm');
@@ -3647,8 +3634,6 @@
 
           const commentAvatar = document.getElementById('commentComposerAvatar');
           if (commentAvatar) commentAvatar.textContent = initials;
-          const liveChatAvatar = document.getElementById('liveChatComposerAvatar');
-          if (liveChatAvatar) liveChatAvatar.textContent = initials;
           if (typeof window.__renderSixtubeSubscriptions === 'function') window.__renderSixtubeSubscriptions();
         } else {
           window.__sixtubeActiveUserChannelId = null;
@@ -3660,8 +3645,6 @@
           if (sideSec) { sideSec.classList.add('hidden'); sideSec.classList.remove('flex'); }
           const commentAvatar = document.getElementById('commentComposerAvatar');
           if (commentAvatar) commentAvatar.textContent = '👤';
-          const liveChatAvatar = document.getElementById('liveChatComposerAvatar');
-          if (liveChatAvatar) liveChatAvatar.textContent = '👤';
           if (window.__sixtubeState && ['saved', 'liked', 'history'].includes(window.__sixtubeState.feedFilter)) {
             window.__setSixtubeFeedFilter('all', '');
           }
@@ -3671,6 +3654,9 @@
         }
         if (typeof window.__renderSixtubeComments === 'function' && window.__sixtubeState) {
           window.__renderSixtubeComments(window.__sixtubeState.activeSceneId || 'volumetric_dog');
+        }
+        if (typeof window.__renderSixtubeLiveChat === 'function' && window.__sixtubeState) {
+          window.__renderSixtubeLiveChat(window.__sixtubeState.activeSceneId || 'live_university_lecture');
         }
       }
       window.__applySixtubeSignedInUser = applySignedInUser;
@@ -3781,6 +3767,7 @@
           accounts: getAccounts(),
           scenes: window.__sixtubeState.customScenes || [],
           comments: window.__sixtubeCloudComments || {},
+          liveChat: window.__sixtubeCloudLiveChat || {},
           library: {
             savedIds: window.__sixtubeState.savedIds || [],
             likedIds: window.__sixtubeState.likedIds || [],
@@ -3818,16 +3805,22 @@
               for (const c of (data.comments[sid] || [])) await window.__saveSixtubeCommentToCloud(sid, c);
             }
           }
+          if (data.liveChat && typeof data.liveChat === 'object') {
+            for (const sid of Object.keys(data.liveChat)) {
+              for (const m of (data.liveChat[sid] || [])) await window.__saveSixtubeLiveChatMessage(sid, m);
+            }
+          }
           if (data.library) {
             if (Array.isArray(data.library.savedIds)) window.__sixtubeState.savedIds = data.library.savedIds;
             if (Array.isArray(data.library.likedIds)) window.__sixtubeState.likedIds = data.library.likedIds;
             if (Array.isArray(data.library.historyIds)) window.__sixtubeState.historyIds = data.library.historyIds;
             if (Array.isArray(data.library.subscriptions)) window.__sixtubeState.subscriptions = data.library.subscriptions;
-            await window.__persistSixtubeLibrary();
+            if (typeof window.__persistSixtubeLibrary === 'function') await window.__persistSixtubeLibrary();
           }
           window.__renderSixtubeSubscriptions();
           window.__renderSixtubeHomeGrid();
           window.__renderSixtubeComments(window.__sixtubeState.activeSceneId || 'volumetric_dog');
+          window.__renderSixtubeLiveChat(window.__sixtubeState.activeSceneId || 'live_university_lecture');
           window.__showSixtubeToast('⬆ Copia de seguridad restaurada');
         } catch (_) {
           window.__showSixtubeToast('⚠️ Archivo JSON no válido');
@@ -3835,6 +3828,69 @@
         e.target.value = '';
       });
 
+      // Sistema de Chat en directo
+      window.__renderSixtubeLiveChat = function (sceneId) {
+        const listEl = document.getElementById('liveChatMessagesList');
+        const badgeEl = document.getElementById('liveChatCountBadge');
+        if (!listEl) return;
+        const map = (window.__sixtubeCloudLiveChat && typeof window.__sixtubeCloudLiveChat === 'object')
+          ? window.__sixtubeCloudLiveChat
+          : {};
+        const msgs = map[sceneId] || [];
+        if (badgeEl) badgeEl.textContent = String(msgs.length);
+
+        if (msgs.length === 0) {
+          listEl.innerHTML = '<p class="text-xs text-[#888888] py-2">Aún no hay mensajes en el chat en directo. ¡Saluda en la clase!</p>';
+          return;
+        }
+
+        listEl.innerHTML = msgs.map(m => {
+          const initials = (m.author || 'ES').slice(0, 2).toUpperCase();
+          return (
+            '<div class="flex items-start gap-2.5 px-3 py-2 rounded-xl bg-[#121212] border border-white/5">' +
+              '<span class="w-6 h-6 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center text-[10px] font-bold shrink-0">' + initials + '</span>' +
+              '<div class="min-w-0 flex-1">' +
+                '<div class="flex items-center gap-2">' +
+                  '<span class="text-xs font-bold text-white">' + m.author + '</span>' +
+                  '<span class="text-[10px] text-[#777777]">' + (m.time || 'Ahora') + '</span>' +
+                '</div>' +
+                '<p class="text-xs text-gray-200 mt-0.5 break-words">' + m.text + '</p>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+        listEl.scrollTop = listEl.scrollHeight;
+      };
+
+      document.getElementById('addLiveChatForm')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!window.__sixtubeCurrentUserAccount) {
+          window.__showSixtubeToast('🔐 Inicia sesión o regístrate para escribir en el chat en directo');
+          openAuthModal();
+          return;
+        }
+        const inputEl = document.getElementById('liveChatInput');
+        const text = (inputEl?.value || '').trim();
+        if (!text) return;
+        const sceneId = window.__sixtubeState.activeSceneId || 'live_university_lecture';
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const msgObj = {
+          id: 'lc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          sceneId,
+          author: window.__sixtubeCurrentUserAccount.name,
+          authorEmail: window.__sixtubeCurrentUserAccount.email || '',
+          text,
+          time: `${hh}:${mm}`,
+          createdAt: Date.now()
+        };
+        await window.__saveSixtubeLiveChatMessage(sceneId, msgObj);
+        if (inputEl) inputEl.value = '';
+        window.__renderSixtubeLiveChat(sceneId);
+      });
+
+      // Sistema de Comentarios y Respuestas
       function getAllComments() {
         return (window.__sixtubeCloudComments && typeof window.__sixtubeCloudComments === 'object')
           ? window.__sixtubeCloudComments
@@ -4135,81 +4191,14 @@
         if (textEl) textEl.value = '';
       });
 
-      const DEFAULT_LIVE_CHAT_SEED = [
-        { id: 'seed_lc_1', author: 'Laura Méndez', text: '¡Buenas tardes profesor! Se escucha perfecto con audio espacial HRTF al acercarme a la tarima.', time: 'En directo', createdAt: 1 },
-        { id: 'seed_lc_2', author: 'Carlos Navarro', text: 'Increíble poder caminar entre los pupitres y ver las fórmulas de la pizarra en 6DoF.', time: 'En directo', createdAt: 2 }
-      ];
-
-      window.__renderSixtubeLiveChat = function (sceneId) {
-        const listEl = document.getElementById('liveChatMessagesList');
-        const badgeEl = document.getElementById('liveChatCountBadge');
-        if (!listEl) return;
-        const cloudMsgs = (window.__sixtubeCloudLiveChat && window.__sixtubeCloudLiveChat[sceneId]) || [];
-        const messages = [...DEFAULT_LIVE_CHAT_SEED, ...cloudMsgs];
-        if (badgeEl) badgeEl.textContent = String(messages.length);
-
-        listEl.innerHTML = messages.map(m => {
-          const initials = (m.author || 'US').slice(0, 2).toUpperCase();
-          return (
-            '<div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#121212] border border-white/5">' +
-              '<div class="w-6 h-6 rounded-full bg-sky-500/20 text-sky-300 flex items-center justify-center font-bold text-[10px] shrink-0">' + initials + '</div>' +
-              '<div class="flex-1 min-w-0">' +
-                '<div class="flex items-center gap-2">' +
-                  '<span class="text-[11px] font-bold text-sky-300">' + m.author + '</span>' +
-                  '<span class="text-[10px] text-[#777777]">' + (m.time || 'Ahora') + '</span>' +
-                '</div>' +
-                '<p class="text-xs text-gray-200 mt-0.5 break-words">' + m.text + '</p>' +
-              '</div>' +
-            '</div>'
-          );
-        }).join('');
-        listEl.scrollTop = listEl.scrollHeight;
-      };
-
-      document.getElementById('liveChatTextInput')?.addEventListener('focus', e => {
-        if (!window.__sixtubeCurrentUserAccount) {
-          e.target.blur();
-          window.__showSixtubeToast('🔐 Inicia sesión o regístrate para participar en el chat en directo');
-          openAuthModal();
-        }
-      });
-
-      document.getElementById('liveChatForm')?.addEventListener('submit', async e => {
-        e.preventDefault();
-        if (!window.__sixtubeCurrentUserAccount) {
-          window.__showSixtubeToast('🔐 Inicia sesión o regístrate para enviar mensajes en directo');
-          openAuthModal();
-          return;
-        }
-        const sceneId = window.__sixtubeState.activeSceneId || 'live_university_lecture';
-        const inputEl = document.getElementById('liveChatTextInput');
-        const text = (inputEl?.value || '').trim();
-        if (!text) return;
-
-        const nowDate = new Date();
-        const hhmm = String(nowDate.getHours()).padStart(2, '0') + ':' + String(nowDate.getMinutes()).padStart(2, '0');
-        const msgObj = {
-          id: 'lc_' + Date.now(),
-          sceneId,
-          author: window.__sixtubeCurrentUserAccount.name,
-          authorEmail: window.__sixtubeCurrentUserAccount.email || '',
-          text,
-          time: hhmm,
-          createdAt: Date.now()
-        };
-        await window.__saveSixtubeLiveChatMsgToCloud(sceneId, msgObj);
-        if (inputEl) inputEl.value = '';
-        window.__renderSixtubeLiveChat(sceneId);
-      });
-
+      // Render inicial de Sixtube en la página principal
+      window.__updateLiveBadgeCounter();
       window.__renderSixtubeSubscriptions();
       window.__renderSixtubeHomeGrid();
       window.__renderSixtubeComments(window.__sixtubeState.activeSceneId);
+      window.__renderSixtubeLiveChat('live_university_lecture');
       showMainView('home');
     })();
   </script>
 </body>
 </html>
-```
-
-He actualizado **`sixtube-6dof-streaming.html`** para que el profesor imparta un discurso hablado en español durante toda la clase en directo y se oculte la barra de reproducción (`playerTimelineRow`, `-5s`, `+5s` y pausar/reproducir), mostrando en su lugar el indicador **`● EN DIRECTO`**.
