@@ -1815,13 +1815,15 @@
           return;
         }
         const isSpatialMode = playerState.dofMode === '3dof' || playerState.dofMode === '6dof';
-        if (isSpatialMode && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked) {
+        const useSphereView = (isSpatialMode || playerState.dofMode === '2d') && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked;
+        if (useSphereView) {
           if (scene && THREE) {
             scene.fog = null;
             scene.background = new THREE.Color(0x050609);
           }
           if (renderer) renderer.setClearColor(0x050609, 1);
           vidEl.style.filter = '';
+          vidEl.style.transform = '';
           setVideoElementBackgroundMode(vidEl, true);
           videoSphereGroup.visible = true;
           if (externalVideoTexture) externalVideoTexture.needsUpdate = true;
@@ -1857,9 +1859,9 @@
           btn.classList.toggle('text-gray-300', !active);
         });
 
-        if (playerState.usingExternalVideo && (safeMode === '3dof' || safeMode === '6dof') && !playerState.initialized) {
+        if (playerState.usingExternalVideo && !playerState.initialized) {
           await initThreePlayer();
-          setupExternalVideoSphere(getMediaVideoEl());
+          if (getMediaVideoEl()) setupExternalVideoSphere(getMediaVideoEl());
         }
 
         const joyLayer = document.getElementById('sixdofJoysticksLayer');
@@ -1881,11 +1883,30 @@
 
         if (camera && controls) {
           if (safeMode === '2d') {
-            setCameraToDefault();
+            if (playerState.usingExternalVideo && !playerState.externalCorsBlocked) {
+              const eye = new THREE.Vector3(INIT_CAM_POS.x, INIT_CAM_POS.y, INIT_CAM_POS.z);
+              const forwardDir = new THREE.Vector3(
+                INIT_TARGET.x - INIT_CAM_POS.x,
+                INIT_TARGET.y - INIT_CAM_POS.y,
+                INIT_TARGET.z - INIT_CAM_POS.z
+              ).normalize();
+              const microRadius = 0.05;
+              camera.fov = 44;
+              camera.updateProjectionMatrix();
+              controls.minDistance = 0.05;
+              controls.maxDistance = 0.05;
+              controls.target.copy(eye).addScaledVector(forwardDir, microRadius);
+              camera.position.copy(eye);
+            } else {
+              camera.fov = 62;
+              camera.updateProjectionMatrix();
+              setCameraToDefault();
+            }
             controls.enableRotate = false;
             controls.enablePan = false;
             controls.enableZoom = false;
             controls.rotateSpeed = 1.0;
+            controls.update();
           } else if (safeMode === '3dof') {
             const eye = new THREE.Vector3(INIT_CAM_POS.x, INIT_CAM_POS.y, INIT_CAM_POS.z);
             const forwardDir = new THREE.Vector3(
@@ -1894,6 +1915,8 @@
               INIT_TARGET.z - INIT_CAM_POS.z
             ).normalize();
             const microRadius = 0.05;
+            camera.fov = playerState.usingExternalVideo && !playerState.externalCorsBlocked ? 44 : 62;
+            camera.updateProjectionMatrix();
             controls.minDistance = 0.05;
             controls.maxDistance = 0.05;
             controls.target.copy(eye).addScaledVector(forwardDir, microRadius);
@@ -1904,6 +1927,8 @@
             controls.rotateSpeed = -0.65;
             controls.update();
           } else {
+            camera.fov = 62;
+            camera.updateProjectionMatrix();
             setCameraToDefault();
             controls.minDistance = 0.05;
             controls.maxDistance = 50.0;
@@ -2013,7 +2038,7 @@
         if (dogsGroup) dogsGroup.visible = playerState.currentSceneType === 'dog';
         if (concertGroup) concertGroup.visible = playerState.currentSceneType === 'concert';
         if (lectureGroup) lectureGroup.visible = playerState.currentSceneType === 'lecture';
-        if (videoSphereGroup) videoSphereGroup.visible = playerState.currentSceneType === 'external_video' && (playerState.dofMode === '3dof' || playerState.dofMode === '6dof');
+        if (videoSphereGroup) videoSphereGroup.visible = playerState.currentSceneType === 'external_video' && !playerState.externalCorsBlocked;
       }
 
       function hashFloat(seed) {
@@ -3720,9 +3745,7 @@
             syncExternalVideoDuration(vidEl, sceneObj);
           }
           await initThreePlayer();
-          if (String(sceneObj.format || '6dof').toLowerCase() !== '2dof') {
-            setupExternalVideoSphere(vidEl);
-          }
+          setupExternalVideoSphere(vidEl);
           applySceneEnvironmentMode(sceneObj);
           await configureAvailableModesForScene(sceneObj);
           vidEl.play().catch(() => {});
