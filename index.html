@@ -509,19 +509,23 @@
       try {
         const [
           { initializeApp },
-          { getAuth, signOut, signInAnonymously, signInWithCustomToken },
-          { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot }
+          { getAuth, setPersistence, inMemoryPersistence, signOut, signInAnonymously, signInWithCustomToken },
+          { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot }
         ] = await Promise.all([
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
           import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
         ]);
 
-        firestoreOps = { doc, setDoc, deleteDoc, collection, onSnapshot };
+        firestoreOps = { doc, getDoc, setDoc, deleteDoc, collection, onSnapshot };
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         firebaseAuthInstance = auth;
         db = getFirestore(app);
+
+        try {
+          await setPersistence(auth, inMemoryPersistence);
+        } catch (_) {}
 
         try {
           await signOut(auth);
@@ -639,6 +643,74 @@
           await deleteDoc(legacySessionDoc);
         } catch (_) {}
 
+        let activeUserLibraryUnsub = null;
+        window.__bindUserLibraryByEmail = async function (email) {
+          if (typeof activeUserLibraryUnsub === 'function') {
+            try { activeUserLibraryUnsub(); } catch (_) {}
+            activeUserLibraryUnsub = null;
+          }
+          if (!window.__sixtubeState) return;
+          if (!email) {
+            window.__sixtubeState.savedIds = [];
+            window.__sixtubeState.likedIds = [];
+            window.__sixtubeState.historyIds = [];
+            window.__sixtubeState.subscriptions = [];
+            if (typeof window.__renderSixtubeSubscriptions === 'function') window.__renderSixtubeSubscriptions();
+            if (typeof window.__renderSixtubeHomeGrid === 'function') window.__renderSixtubeHomeGrid();
+            if (typeof window.__syncWatchActionButtons === 'function') {
+              window.__syncWatchActionButtons(window.__sixtubeState.activeSceneId);
+            }
+            return;
+          }
+          if (!db || !currentUser || !firestoreOps) return;
+          const emailKey = sanitizeDocKey(String(email).trim().toLowerCase());
+          const userLibDoc = firestoreOps.doc(db, 'artifacts', appId, 'public', 'data', 'sixtube_user_library', emailKey);
+
+          try {
+            const snap = await firestoreOps.getDoc(userLibDoc);
+            if (snap.exists()) {
+              const d = snap.data() || {};
+              window.__sixtubeState.savedIds = Array.isArray(d.savedIds) ? d.savedIds : [];
+              window.__sixtubeState.likedIds = Array.isArray(d.likedIds) ? d.likedIds : [];
+              window.__sixtubeState.historyIds = Array.isArray(d.historyIds) ? d.historyIds : [];
+              window.__sixtubeState.subscriptions = Array.isArray(d.subscriptions) ? d.subscriptions : [];
+            } else {
+              window.__sixtubeState.savedIds = [];
+              window.__sixtubeState.likedIds = [];
+              window.__sixtubeState.historyIds = [];
+              window.__sixtubeState.subscriptions = [];
+              await firestoreOps.setDoc(userLibDoc, {
+                email: String(email).trim().toLowerCase(),
+                savedIds: [],
+                likedIds: [],
+                historyIds: [],
+                subscriptions: [],
+                updatedAt: Date.now()
+              }, { merge: true });
+            }
+            if (typeof window.__renderSixtubeSubscriptions === 'function') window.__renderSixtubeSubscriptions();
+            if (typeof window.__renderSixtubeHomeGrid === 'function') window.__renderSixtubeHomeGrid();
+            if (typeof window.__syncWatchActionButtons === 'function') {
+              window.__syncWatchActionButtons(window.__sixtubeState.activeSceneId);
+            }
+          } catch (_) {}
+
+          activeUserLibraryUnsub = firestoreOps.onSnapshot(userLibDoc, docSnap => {
+            if (!docSnap.exists() || !window.__sixtubeState) return;
+            if (!window.__sixtubeCurrentUserAccount || sanitizeDocKey(window.__sixtubeCurrentUserAccount.email) !== emailKey) return;
+            const d = docSnap.data() || {};
+            if (Array.isArray(d.savedIds)) window.__sixtubeState.savedIds = d.savedIds;
+            if (Array.isArray(d.likedIds)) window.__sixtubeState.likedIds = d.likedIds;
+            if (Array.isArray(d.historyIds)) window.__sixtubeState.historyIds = d.historyIds;
+            if (Array.isArray(d.subscriptions)) window.__sixtubeState.subscriptions = d.subscriptions;
+            if (typeof window.__renderSixtubeSubscriptions === 'function') window.__renderSixtubeSubscriptions();
+            if (typeof window.__renderSixtubeHomeGrid === 'function') window.__renderSixtubeHomeGrid();
+            if (typeof window.__syncWatchActionButtons === 'function') {
+              window.__syncWatchActionButtons(window.__sixtubeState.activeSceneId);
+            }
+          }, () => {});
+        };
+
         const globalViewsDoc = doc(db, 'artifacts', appId, 'public', 'data', 'sixtube_stats', 'views');
         onSnapshot(globalViewsDoc, docSnap => {
           if (!docSnap.exists() || !window.__sixtubeState) return;
@@ -650,28 +722,6 @@
               if (cloudVal > curVal) window.__sixtubeState.viewsMap[k] = cloudVal;
             });
             if (typeof window.__renderSixtubeHomeGrid === 'function') window.__renderSixtubeHomeGrid();
-          }
-        }, () => {});
-
-        const prefsDoc = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'sixtube_library', 'prefs');
-        onSnapshot(prefsDoc, docSnap => {
-          if (!docSnap.exists() || !window.__sixtubeState) return;
-          const d = docSnap.data() || {};
-          if (Array.isArray(d.savedIds)) window.__sixtubeState.savedIds = d.savedIds;
-          if (Array.isArray(d.likedIds)) window.__sixtubeState.likedIds = d.likedIds;
-          if (Array.isArray(d.historyIds)) window.__sixtubeState.historyIds = d.historyIds;
-          if (Array.isArray(d.subscriptions)) window.__sixtubeState.subscriptions = d.subscriptions;
-          if (d.viewsMap && typeof d.viewsMap === 'object') {
-            Object.keys(d.viewsMap).forEach(k => {
-              const cloudVal = Number(d.viewsMap[k]) || 0;
-              const curVal = Number(window.__sixtubeState.viewsMap[k]) || 0;
-              if (cloudVal > curVal) window.__sixtubeState.viewsMap[k] = cloudVal;
-            });
-          }
-          if (typeof window.__renderSixtubeSubscriptions === 'function') window.__renderSixtubeSubscriptions();
-          if (typeof window.__renderSixtubeHomeGrid === 'function') window.__renderSixtubeHomeGrid();
-          if (typeof window.__syncWatchActionButtons === 'function') {
-            window.__syncWatchActionButtons(window.__sixtubeState.activeSceneId);
           }
         }, () => {});
       } catch (_) {}
@@ -755,14 +805,17 @@
 
     window.__persistSixtubeLibrary = async function () {
       if (!db || !currentUser || !firestoreOps || !window.__sixtubeState) return;
+      const acc = window.__sixtubeCurrentUserAccount;
+      if (!acc || !acc.email) return;
       try {
-        const prefsDoc = firestoreOps.doc(db, 'artifacts', appId, 'users', currentUser.uid, 'sixtube_library', 'prefs');
-        await firestoreOps.setDoc(prefsDoc, {
-          savedIds: window.__sixtubeState.savedIds,
-          likedIds: window.__sixtubeState.likedIds,
-          historyIds: window.__sixtubeState.historyIds,
+        const emailKey = sanitizeDocKey(String(acc.email).trim().toLowerCase());
+        const userLibDoc = firestoreOps.doc(db, 'artifacts', appId, 'public', 'data', 'sixtube_user_library', emailKey);
+        await firestoreOps.setDoc(userLibDoc, {
+          email: String(acc.email).trim().toLowerCase(),
+          savedIds: window.__sixtubeState.savedIds || [],
+          likedIds: window.__sixtubeState.likedIds || [],
+          historyIds: window.__sixtubeState.historyIds || [],
           subscriptions: window.__sixtubeState.subscriptions || [],
-          viewsMap: window.__sixtubeState.viewsMap,
           updatedAt: Date.now()
         }, { merge: true });
       } catch (_) {}
@@ -3216,7 +3269,9 @@
         const totalViews = typeof window.__incrementSixtubeSceneViews === 'function'
           ? await window.__incrementSixtubeSceneViews(sceneObj.id)
           : ((window.__sixtubeState.viewsMap[sceneObj.id] ?? sceneObj.views ?? 0) + 1);
-        if (typeof window.__persistSixtubeLibrary === 'function') window.__persistSixtubeLibrary();
+        if (window.__sixtubeCurrentUserAccount && typeof window.__persistSixtubeLibrary === 'function') {
+          window.__persistSixtubeLibrary();
+        }
 
         const fmtTag = formatFormatBadge(sceneObj.format);
         const titleEl = document.getElementById('watchVideoTitle');
@@ -3676,6 +3731,9 @@
           if (window.__sixtubeState && ['saved', 'liked', 'history'].includes(window.__sixtubeState.feedFilter)) {
             window.__setSixtubeFeedFilter('all', '');
           }
+        }
+        if (typeof window.__bindUserLibraryByEmail === 'function') {
+          window.__bindUserLibraryByEmail(acc && acc.email ? acc.email : null);
         }
         if (typeof window.__renderSixtubeComments === 'function' && window.__sixtubeState) {
           window.__renderSixtubeComments(window.__sixtubeState.activeSceneId || 'volumetric_dog');
