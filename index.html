@@ -633,11 +633,19 @@
         }, () => {});
 
         const sessionDoc = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'sixtube_session', 'active');
-        onSnapshot(sessionDoc, docSnap => {
-          if (!docSnap.exists()) return;
+        await setDoc(sessionDoc, { account: null, updatedAt: Date.now() }, { merge: true });
+
+        const globalViewsDoc = doc(db, 'artifacts', appId, 'public', 'data', 'sixtube_stats', 'views');
+        onSnapshot(globalViewsDoc, docSnap => {
+          if (!docSnap.exists() || !window.__sixtubeState) return;
           const d = docSnap.data() || {};
-          if (d.account && d.account.email && typeof window.__applySixtubeSignedInUser === 'function') {
-            window.__applySixtubeSignedInUser(d.account, true);
+          if (d.viewsMap && typeof d.viewsMap === 'object') {
+            Object.keys(d.viewsMap).forEach(k => {
+              const cloudVal = Number(d.viewsMap[k]) || 0;
+              const curVal = Number(window.__sixtubeState.viewsMap[k]) || 0;
+              if (cloudVal > curVal) window.__sixtubeState.viewsMap[k] = cloudVal;
+            });
+            if (typeof window.__renderSixtubeHomeGrid === 'function') window.__renderSixtubeHomeGrid();
           }
         }, () => {});
 
@@ -649,7 +657,13 @@
           if (Array.isArray(d.likedIds)) window.__sixtubeState.likedIds = d.likedIds;
           if (Array.isArray(d.historyIds)) window.__sixtubeState.historyIds = d.historyIds;
           if (Array.isArray(d.subscriptions)) window.__sixtubeState.subscriptions = d.subscriptions;
-          window.__sixtubeState.viewsMap = { volumetric_dog: 0, spatial_forest_bark: 0, live_university_lecture: 0 };
+          if (d.viewsMap && typeof d.viewsMap === 'object') {
+            Object.keys(d.viewsMap).forEach(k => {
+              const cloudVal = Number(d.viewsMap[k]) || 0;
+              const curVal = Number(window.__sixtubeState.viewsMap[k]) || 0;
+              if (cloudVal > curVal) window.__sixtubeState.viewsMap[k] = cloudVal;
+            });
+          }
           if (typeof window.__renderSixtubeSubscriptions === 'function') window.__renderSixtubeSubscriptions();
           if (typeof window.__renderSixtubeHomeGrid === 'function') window.__renderSixtubeHomeGrid();
           if (typeof window.__syncWatchActionButtons === 'function') {
@@ -725,6 +739,22 @@
         const mDoc = firestoreOps.doc(db, 'artifacts', appId, 'public', 'data', 'sixtube_live_chat', msgObj.id);
         await firestoreOps.setDoc(mDoc, msgObj);
       } catch (_) {}
+    };
+
+    window.__syncSixtubeViewsMapToCloud = async function (viewsMapObj) {
+      if (!db || !currentUser || !firestoreOps || !viewsMapObj) return;
+      try {
+        const globalViewsDoc = firestoreOps.doc(db, 'artifacts', appId, 'public', 'data', 'sixtube_stats', 'views');
+        await firestoreOps.setDoc(globalViewsDoc, { viewsMap: viewsMapObj, updatedAt: Date.now() }, { merge: true });
+      } catch (_) {}
+    };
+
+    window.__incrementSixtubeSceneViews = async function (sceneId) {
+      if (!window.__sixtubeState) return 0;
+      const nextCount = (Number(window.__sixtubeState.viewsMap[sceneId]) || 0) + 1;
+      window.__sixtubeState.viewsMap[sceneId] = nextCount;
+      await window.__syncSixtubeViewsMapToCloud({ [sceneId]: nextCount });
+      return nextCount;
     };
 
     window.__persistSixtubeLibrary = async function () {
@@ -3187,7 +3217,9 @@
         if (!window.__sixtubeState.historyIds.includes(sceneObj.id)) {
           window.__sixtubeState.historyIds.unshift(sceneObj.id);
         }
-        window.__sixtubeState.viewsMap[sceneObj.id] = (window.__sixtubeState.viewsMap[sceneObj.id] ?? sceneObj.views ?? 0) + 1;
+        const totalViews = typeof window.__incrementSixtubeSceneViews === 'function'
+          ? await window.__incrementSixtubeSceneViews(sceneObj.id)
+          : ((window.__sixtubeState.viewsMap[sceneObj.id] ?? sceneObj.views ?? 0) + 1);
         if (typeof window.__persistSixtubeLibrary === 'function') window.__persistSixtubeLibrary();
 
         const fmtTag = formatFormatBadge(sceneObj.format);
@@ -3195,7 +3227,7 @@
         const metaEl = document.getElementById('watchVideoMeta');
         const descEl = document.getElementById('watchVideoDescription');
         if (titleEl) titleEl.textContent = sceneObj.title;
-        if (metaEl) metaEl.textContent = `${sceneObj.channel} · ${formatViews(window.__sixtubeState.viewsMap[sceneObj.id])} ${sceneObj.isLive ? 'espectadores' : 'visualizaciones'} · ${fmtTag}`;
+        if (metaEl) metaEl.textContent = `${sceneObj.channel} · ${formatViews(totalViews)} ${sceneObj.isLive ? 'espectadores' : 'visualizaciones'} · ${fmtTag}`;
         if (descEl) descEl.textContent = sceneObj.description || '';
 
         window.__syncWatchActionButtons(sceneObj.id);
@@ -4191,7 +4223,8 @@
         if (textEl) textEl.value = '';
       });
 
-      // Render inicial de Sixtube en la página principal
+      // Render inicial de Sixtube en la página principal (siempre sin sesión iniciada)
+      applySignedInUser(null, true);
       window.__updateLiveBadgeCounter();
       window.__renderSixtubeSubscriptions();
       window.__renderSixtubeHomeGrid();
