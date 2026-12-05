@@ -237,6 +237,11 @@
                     <span id="lblSettingsBeacons">Mostrar emisores HRTF</span>
                     <input id="playerToggleBeacons" type="checkbox" class="w-4 h-4 accent-sky-400 cursor-pointer" />
                   </label>
+
+                  <label class="flex items-center justify-between gap-2 text-xs text-gray-200 cursor-pointer pt-1 border-t border-white/10">
+                    <span id="lblSettingsAnaglyph">Anaglifo 3D (Rojo/Cian)</span>
+                    <input id="playerToggleAnaglyph" type="checkbox" class="w-4 h-4 accent-rose-400 cursor-pointer" />
+                  </label>
                 </div>
               </div>
             </div>
@@ -485,6 +490,27 @@
       </form>
     </div>
   </div>
+
+  <!-- Filtro SVG Anaglifo 3D (Rojo/Cian) para vista plana 2D -->
+  <svg width="0" height="0" class="hidden" aria-hidden="true">
+    <defs>
+      <filter id="sixtubeAnaglyphFilter">
+        <feColorMatrix type="matrix" values="
+          0.299 0.587 0.114 0 0
+          0     0     0     0 0
+          0     0     0     0 0
+          0     0     0     1 0" result="redEye"/>
+        <feOffset in="redEye" dx="-5" dy="0" result="redShifted"/>
+        <feColorMatrix in="SourceGraphic" type="matrix" values="
+          0     0     0     0 0
+          0     1     0     0 0
+          0     0     1     0 0
+          0     0     0     1 0" result="cyanEye"/>
+        <feOffset in="cyanEye" dx="5" dy="0" result="cyanShifted"/>
+        <feBlend mode="screen" in="redShifted" in2="cyanShifted"/>
+      </filter>
+    </defs>
+  </svg>
 
   <!-- Notificación Toast flotante -->
   <div id="sixtubeToast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-[#1e2533] border border-sky-400/40 text-xs font-semibold text-white shadow-2xl"></div>
@@ -1462,6 +1488,9 @@
       let grassAndTreesGroup = null;
       let concertGroup = null;
       let lectureGroup = null;
+      let videoSphereGroup = null;
+      let videoSphereMesh = null;
+      let externalVideoTexture = null;
 
       let activeDuration = 60.0;
       const INIT_CAM_POS = { x: 0.0, y: 1.5, z: 6.0 };
@@ -1482,6 +1511,7 @@
           quality: 'Calidad de vídeo',
           lang: '🌐 Traductor / Idioma',
           beacons: 'Mostrar emisores HRTF',
+          anaglyph: 'Anaglifo 3D (Rojo/Cian)',
           fullscreen: 'Pantalla completa',
           replay: '↺ Volver a reproducir',
           ended: 'Vídeo finalizado',
@@ -1494,6 +1524,7 @@
           quality: 'Video quality',
           lang: '🌐 Translator / Language',
           beacons: 'Show HRTF emitters',
+          anaglyph: '3D Anaglyph (Red/Cyan)',
           fullscreen: 'Fullscreen',
           replay: '↺ Replay video',
           ended: 'Video ended',
@@ -1506,6 +1537,7 @@
           quality: 'Qualité vidéo',
           lang: '🌐 Traducteur / Langue',
           beacons: 'Afficher émetteurs HRTF',
+          anaglyph: 'Anaglyphe 3D (Rouge/Cyan)',
           fullscreen: 'Plein écran',
           replay: '↺ Rejouer la vidéo',
           ended: 'Vidéo terminée',
@@ -1518,6 +1550,7 @@
           quality: 'Videoqualität',
           lang: '🌐 Übersetzer / Sprache',
           beacons: 'HRTF-Sender anzeigen',
+          anaglyph: '3D-Anaglyph (Rot/Cyan)',
           fullscreen: 'Vollbild',
           replay: '↺ Erneut abspielen',
           ended: 'Video beendet',
@@ -1530,6 +1563,7 @@
           quality: 'Qualidade de vídeo',
           lang: '🌐 Tradutor / Idioma',
           beacons: 'Mostrar emissores HRTF',
+          anaglyph: 'Anáglifo 3D (Vermelho/Ciano)',
           fullscreen: 'Tela cheia',
           replay: '↺ Reproduzir novamente',
           ended: 'Vídeo finalizado',
@@ -1542,6 +1576,7 @@
           quality: 'Qualità video',
           lang: '🌐 Traduttore / Lingua',
           beacons: 'Mostra emettitori HRTF',
+          anaglyph: 'Anaglifo 3D (Rosso/Ciano)',
           fullscreen: 'Schermo intero',
           replay: '↺ Riproduci di nuovo',
           ended: 'Video terminato',
@@ -1571,6 +1606,8 @@
         isMuted: false,
         audioReady: false,
         usingExternalVideo: false,
+        externalCorsBlocked: false,
+        anaglyph3D: false,
         currentSceneType: 'dog',
         isLiveScene: false
       };
@@ -1746,7 +1783,43 @@
         applyDofMode(initialMode);
       }
 
-      function applyDofMode(mode) {
+      function setVideoElementBackgroundMode(vidEl, inBackground) {
+        if (!vidEl) return;
+        vidEl.classList.remove('hidden');
+        if (inBackground) {
+          vidEl.style.opacity = '0.001';
+          vidEl.style.pointerEvents = 'none';
+          vidEl.style.zIndex = '1';
+        } else {
+          vidEl.style.opacity = '1';
+          vidEl.style.pointerEvents = 'auto';
+          vidEl.style.zIndex = '5';
+        }
+      }
+
+      function syncExternalVideoPresentation() {
+        const vidEl = getMediaVideoEl();
+        if (!playerState.usingExternalVideo || !vidEl) {
+          if (videoSphereGroup) videoSphereGroup.visible = false;
+          return;
+        }
+        const isSpatialMode = playerState.dofMode === '3dof' || playerState.dofMode === '6dof';
+        if (isSpatialMode && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked) {
+          vidEl.style.filter = '';
+          setVideoElementBackgroundMode(vidEl, true);
+          videoSphereGroup.visible = true;
+          if (externalVideoTexture) externalVideoTexture.needsUpdate = true;
+          if (videoSphereMesh.material && videoSphereMesh.material.uniforms) {
+            videoSphereMesh.material.uniforms.uAnaglyph.value = playerState.anaglyph3D ? 1.0 : 0.0;
+          }
+        } else {
+          if (videoSphereGroup) videoSphereGroup.visible = false;
+          setVideoElementBackgroundMode(vidEl, false);
+          vidEl.style.filter = playerState.anaglyph3D ? 'url(#sixtubeAnaglyphFilter)' : '';
+        }
+      }
+
+      async function applyDofMode(mode) {
         const currentScene = window.__getSixtubeSceneById(window.__sixtubeState.activeSceneId);
         const allowed = getAllowedModesForFormat(currentScene && currentScene.format);
         const safeMode = allowed.includes(mode) ? mode : allowed[allowed.length - 1];
@@ -1759,6 +1832,11 @@
           btn.classList.toggle('font-bold', active);
           btn.classList.toggle('text-gray-300', !active);
         });
+
+        if (playerState.usingExternalVideo && (safeMode === '3dof' || safeMode === '6dof') && !playerState.initialized) {
+          await initThreePlayer();
+          setupExternalVideoSphere(getMediaVideoEl());
+        }
 
         const joyLayer = document.getElementById('sixdofJoysticksLayer');
         const joyLeft = document.getElementById('joystickLeftContainer');
@@ -1807,6 +1885,7 @@
             controls.rotateSpeed = 1.0;
           }
         }
+        syncExternalVideoPresentation();
         updateLangLabels();
       }
 
@@ -1816,6 +1895,7 @@
         setTxt('lblSettingsQuality', t.quality);
         setTxt('lblSettingsLang', t.lang);
         setTxt('lblSettingsBeacons', t.beacons);
+        setTxt('lblSettingsAnaglyph', t.anaglyph);
         setTxt('lblFullscreenBtn', t.fullscreen);
         setTxt('replayOverlayBtn', t.replay);
         setTxt('videoEndedLabel', `${t.ended} (${formatDurationClock(activeDuration)})`);
@@ -1826,8 +1906,70 @@
         if (cInput) cInput.placeholder = t.commentPlaceholder;
       }
 
+      function setupExternalVideoSphere(vidEl) {
+        if (!scene || !THREE || !vidEl) return;
+        if (!videoSphereGroup) {
+          videoSphereGroup = new THREE.Group();
+          videoSphereGroup.visible = false;
+          scene.add(videoSphereGroup);
+        }
+        if (externalVideoTexture) {
+          try { externalVideoTexture.dispose(); } catch (_) {}
+          externalVideoTexture = null;
+        }
+        externalVideoTexture = new THREE.VideoTexture(vidEl);
+        externalVideoTexture.colorSpace = THREE.SRGBColorSpace;
+        externalVideoTexture.minFilter = THREE.LinearFilter;
+        externalVideoTexture.magFilter = THREE.LinearFilter;
+
+        const mat = new THREE.ShaderMaterial({
+          uniforms: {
+            uMap: { value: externalVideoTexture },
+            uAnaglyph: { value: playerState.anaglyph3D ? 1.0 : 0.0 }
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform sampler2D uMap;
+            uniform float uAnaglyph;
+            varying vec2 vUv;
+            void main() {
+              if (uAnaglyph > 0.5) {
+                vec2 offset = vec2(0.0045, 0.0);
+                vec4 leftCol = texture2D(uMap, clamp(vUv - offset, 0.0, 1.0));
+                vec4 rightCol = texture2D(uMap, clamp(vUv + offset, 0.0, 1.0));
+                float r = dot(leftCol.rgb, vec3(0.299, 0.587, 0.114));
+                gl_FragColor = vec4(r, rightCol.g, rightCol.b, 1.0);
+              } else {
+                gl_FragColor = texture2D(uMap, vUv);
+              }
+            }
+          `,
+          side: THREE.BackSide,
+          depthWrite: false
+        });
+
+        if (!videoSphereMesh) {
+          const geo = new THREE.SphereGeometry(42, 64, 40);
+          geo.scale(-1, 1, 1);
+          videoSphereMesh = new THREE.Mesh(geo, mat);
+          videoSphereMesh.rotation.y = Math.PI / 2;
+          videoSphereGroup.add(videoSphereMesh);
+        } else {
+          if (videoSphereMesh.material) videoSphereMesh.material.dispose();
+          videoSphereMesh.material = mat;
+        }
+      }
+
       function applySceneEnvironmentMode(sceneObj) {
-        if (sceneObj && sceneObj.id === 'live_university_lecture') {
+        if (sceneObj && sceneObj.mediaUrl) {
+          playerState.currentSceneType = 'external_video';
+        } else if (sceneObj && sceneObj.id === 'live_university_lecture') {
           playerState.currentSceneType = 'lecture';
         } else if (sceneObj && sceneObj.id === 'spatial_forest_bark') {
           playerState.currentSceneType = 'concert';
@@ -1839,6 +1981,7 @@
         if (dogsGroup) dogsGroup.visible = playerState.currentSceneType === 'dog';
         if (concertGroup) concertGroup.visible = playerState.currentSceneType === 'concert';
         if (lectureGroup) lectureGroup.visible = playerState.currentSceneType === 'lecture';
+        if (videoSphereGroup) videoSphereGroup.visible = playerState.currentSceneType === 'external_video' && (playerState.dofMode === '3dof' || playerState.dofMode === '6dof');
       }
 
       function hashFloat(seed) {
@@ -3295,6 +3438,13 @@
             controls.target.copy(eye).addScaledVector(lookDir, 0.01);
             camera.position.copy(eye);
           }
+          if (videoSphereGroup && videoSphereGroup.visible && camera) {
+            videoSphereGroup.position.copy(camera.position);
+            const vEl = getMediaVideoEl();
+            if (externalVideoTexture && vEl && vEl.readyState >= 2) {
+              externalVideoTexture.needsUpdate = true;
+            }
+          }
 
           const vidEl = getMediaVideoEl();
           if (playerState.isLiveScene) {
@@ -3456,7 +3606,6 @@
 
         if (sceneObj.mediaUrl && vidEl) {
           playerState.usingExternalVideo = true;
-          vidEl.classList.remove('hidden');
           if (loader) loader.classList.add('hidden');
           const initialDur = Number.isFinite(sceneObj.durationSec) && sceneObj.durationSec > 0 ? sceneObj.durationSec : 60.0;
           applyDurationToTimeline(initialDur);
@@ -3481,6 +3630,25 @@
             syncScrubberUI();
             document.getElementById('videoEndedOverlay')?.classList.remove('hidden');
           };
+          playerState.externalCorsBlocked = false;
+          const isRemoteStorageUrl = /^https?:/i.test(String(sceneObj.mediaUrl || ''));
+          if (isRemoteStorageUrl) {
+            vidEl.crossOrigin = 'anonymous';
+          } else {
+            vidEl.removeAttribute('crossorigin');
+          }
+          vidEl.onerror = () => {
+            if (vidEl.crossOrigin) {
+              playerState.externalCorsBlocked = true;
+              vidEl.onerror = null;
+              vidEl.removeAttribute('crossorigin');
+              vidEl.src = sceneObj.mediaUrl;
+              vidEl.load();
+              syncExternalVideoPresentation();
+              vidEl.play().catch(() => {});
+              window.__showSixtubeToast('⚠️ Activa CORS en Firebase Storage para ver la esfera 3DoF (mostrando en 2D)');
+            }
+          };
           vidEl.src = sceneObj.mediaUrl;
           vidEl.currentTime = 0;
           vidEl.muted = playerState.isMuted;
@@ -3489,25 +3657,35 @@
           if (vidEl.readyState >= 1) {
             syncExternalVideoDuration(vidEl, sceneObj);
           }
+          const wantsSpatial = String(sceneObj.format || '6dof').toLowerCase() !== '2dof';
+          if (wantsSpatial) {
+            await initThreePlayer();
+            setupExternalVideoSphere(vidEl);
+          }
+          applySceneEnvironmentMode(sceneObj);
+          await configureAvailableModesForScene(sceneObj);
           vidEl.play().catch(() => {});
         } else {
           playerState.usingExternalVideo = false;
+          playerState.externalCorsBlocked = false;
+          if (videoSphereGroup) videoSphereGroup.visible = false;
           if (vidEl) {
+            vidEl.onerror = null;
             vidEl.pause();
             vidEl.removeAttribute('src');
+            vidEl.removeAttribute('crossorigin');
+            vidEl.style.filter = '';
+            vidEl.style.opacity = '';
+            vidEl.style.pointerEvents = '';
             vidEl.classList.add('hidden');
           }
           const sceneDur = Number.isFinite(sceneObj.durationSec) && sceneObj.durationSec > 0 ? sceneObj.durationSec : 60.0;
           applyDurationToTimeline(sceneDur);
           await initThreePlayer();
           applySceneEnvironmentMode(sceneObj);
-          configureAvailableModesForScene(sceneObj);
+          await configureAvailableModesForScene(sceneObj);
           setCameraToDefault();
           ensureSpatialAudio();
-        }
-
-        if (playerState.usingExternalVideo) {
-          configureAvailableModesForScene(sceneObj);
         }
         updateLangLabels();
         syncScrubberUI();
@@ -3687,6 +3865,11 @@
 
       document.getElementById('playerToggleBeacons')?.addEventListener('change', e => {
         if (beaconGroup) beaconGroup.visible = e.target.checked;
+      });
+
+      document.getElementById('playerToggleAnaglyph')?.addEventListener('change', e => {
+        playerState.anaglyph3D = Boolean(e.target.checked);
+        syncExternalVideoPresentation();
       });
 
       document.getElementById('playerFullscreenBtn')?.addEventListener('click', () => {
