@@ -242,6 +242,14 @@
                     <span id="lblSettingsAnaglyph">Anaglifo 3D (Rojo/Cian)</span>
                     <input id="playerToggleAnaglyph" type="checkbox" class="w-4 h-4 accent-rose-400 cursor-pointer" />
                   </label>
+
+                  <div class="flex flex-col gap-1 pt-1 border-t border-white/10">
+                    <div class="flex items-center justify-between text-[11px] font-semibold text-gray-300">
+                      <label for="playerYawSlider">Orientación horizontal 360°</label>
+                      <span id="playerYawValue" class="font-mono-tech text-sky-300">0°</span>
+                    </div>
+                    <input id="playerYawSlider" type="range" min="-180" max="180" step="1" value="0" class="w-full h-1.5 bg-white/20 rounded-full accent-sky-400 cursor-pointer" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -1893,7 +1901,8 @@
                 INIT_TARGET.z - INIT_CAM_POS.z
               ).normalize();
               const microRadius = 0.05;
-              camera.fov = 44;
+              const scFraming = getFramingForScene(currentScene, getMediaVideoEl());
+              camera.fov = scFraming.fov2d;
               camera.updateProjectionMatrix();
               controls.minDistance = 0.05;
               controls.maxDistance = 0.05;
@@ -1904,11 +1913,14 @@
               camera.updateProjectionMatrix();
               setCameraToDefault();
             }
+            const prevDamping = controls.enableDamping;
+            controls.enableDamping = false;
             controls.enableRotate = false;
             controls.enablePan = false;
             controls.enableZoom = false;
             controls.rotateSpeed = 1.0;
             controls.update();
+            controls.enableDamping = prevDamping;
           } else if (safeMode === '3dof') {
             const eye = new THREE.Vector3(INIT_CAM_POS.x, INIT_CAM_POS.y, INIT_CAM_POS.z);
             const forwardDir = new THREE.Vector3(
@@ -1917,7 +1929,8 @@
               INIT_TARGET.z - INIT_CAM_POS.z
             ).normalize();
             const microRadius = 0.05;
-            camera.fov = playerState.usingExternalVideo && !playerState.externalCorsBlocked ? 44 : 62;
+            const scFraming3 = getFramingForScene(currentScene, getMediaVideoEl());
+            camera.fov = playerState.usingExternalVideo && !playerState.externalCorsBlocked ? scFraming3.fov3dof : 62;
             camera.updateProjectionMatrix();
             controls.minDistance = 0.05;
             controls.maxDistance = 0.05;
@@ -1929,7 +1942,8 @@
             controls.rotateSpeed = -0.65;
             controls.update();
           } else {
-            camera.fov = 62;
+            const scFraming6 = getFramingForScene(currentScene, getMediaVideoEl());
+            camera.fov = playerState.usingExternalVideo && !playerState.externalCorsBlocked ? scFraming6.fov6dof : 62;
             camera.updateProjectionMatrix();
             setCameraToDefault();
             controls.minDistance = 0.05;
@@ -2025,6 +2039,69 @@
         } else {
           if (videoSphereMesh.material) videoSphereMesh.material.dispose();
           videoSphereMesh.material = mat;
+        }
+        applyFramingForCurrentVideo();
+      }
+
+      let manualYawDegOffset = 0;
+
+      function computeAutoFramingByFormat(fmt, isEquirectangular = false) {
+        const f = String(fmt || '6dof').toLowerCase();
+        if (f === '2dof') {
+          return {
+            baseYawRad: isEquirectangular ? -Math.PI / 2 : 0,
+            fov2d: isEquirectangular ? 52 : 60,
+            fov3dof: 54,
+            fov6dof: 62
+          };
+        }
+        if (f === '3dof') {
+          return {
+            baseYawRad: -Math.PI / 2,
+            fov2d: 46,
+            fov3dof: 50,
+            fov6dof: 62
+          };
+        }
+        // 6dof
+        return {
+          baseYawRad: -Math.PI / 2,
+          fov2d: 48,
+          fov3dof: 54,
+          fov6dof: 62
+        };
+      }
+
+      function getFramingForScene(sceneObj, vidEl) {
+        const stored = sceneObj && sceneObj.framingProfile ? sceneObj.framingProfile : null;
+        const isEq = Boolean(
+          (sceneObj && sceneObj.isEquirectangular) ||
+          (vidEl && vidEl.videoWidth && vidEl.videoHeight && (vidEl.videoWidth / vidEl.videoHeight) >= 1.85 && (vidEl.videoWidth / vidEl.videoHeight) <= 2.15)
+        );
+        const base = stored || computeAutoFramingByFormat(sceneObj && sceneObj.format, isEq);
+        const manualRad = (Number(manualYawDegOffset) || 0) * (Math.PI / 180);
+        const yawOffset = (Number(base.baseYawRad) || 0) + manualRad;
+        const fov2d = Number(base.fov2d) || 52;
+        const fov3dof = Number(base.fov3dof) || 54;
+        const fov6dof = Number(base.fov6dof) || 62;
+        return { yawOffset, fov2d, fov3dof, fov6dof };
+      }
+
+      function applyFramingForCurrentVideo() {
+        const sceneObj = window.__getSixtubeSceneById(window.__sixtubeState.activeSceneId);
+        const vidEl = getMediaVideoEl();
+        const cfg = getFramingForScene(sceneObj, vidEl);
+        if (videoSphereMesh) {
+          videoSphereMesh.rotation.y = cfg.yawOffset;
+        }
+        if (camera && playerState.usingExternalVideo && !playerState.externalCorsBlocked) {
+          const targetFov = playerState.dofMode === '2d'
+            ? cfg.fov2d
+            : (playerState.dofMode === '3dof' ? cfg.fov3dof : cfg.fov6dof);
+          if (Math.abs(camera.fov - targetFov) > 0.01) {
+            camera.fov = targetFov;
+            camera.updateProjectionMatrix();
+          }
         }
       }
 
@@ -3676,6 +3753,11 @@
 
         const vidEl = getMediaVideoEl();
         const loader = document.getElementById('playerLoaderOverlay');
+        manualYawDegOffset = 0;
+        const yawSlider = document.getElementById('playerYawSlider');
+        const yawValEl = document.getElementById('playerYawValue');
+        if (yawSlider) yawSlider.value = '0';
+        if (yawValEl) yawValEl.textContent = '0°';
         playerState.elapsedTime = 0;
         playerState.isPlaying = true;
         const ppBtn = document.getElementById('playerPlayPauseBtn');
@@ -3750,6 +3832,7 @@
           setupExternalVideoSphere(vidEl);
           applySceneEnvironmentMode(sceneObj);
           await configureAvailableModesForScene(sceneObj);
+          applyFramingForCurrentVideo();
           vidEl.play().catch(() => {});
         } else {
           playerState.usingExternalVideo = false;
@@ -3959,6 +4042,14 @@
         syncExternalVideoPresentation();
       });
 
+      document.getElementById('playerYawSlider')?.addEventListener('input', e => {
+        const deg = Math.max(-180, Math.min(180, parseFloat(e.target.value) || 0));
+        manualYawDegOffset = deg;
+        const valEl = document.getElementById('playerYawValue');
+        if (valEl) valEl.textContent = `${deg}°`;
+        applyFramingForCurrentVideo();
+      });
+
       document.getElementById('playerFullscreenBtn')?.addEventListener('click', () => {
         const frame = document.getElementById('playerViewportFrame');
         if (!document.fullscreenElement) frame?.requestFullscreen().catch(() => {});
@@ -4115,12 +4206,14 @@
           }
 
           const resolvedFormat = fmt === '2dof' && pendingUploadedMeta.isEquirectangular ? '3dof' : fmt;
+          const autoFramingProfile = computeAutoFramingByFormat(resolvedFormat, Boolean(pendingUploadedMeta.isEquirectangular));
           const newScene = {
             id: sceneId,
             title,
             channel: curUser.name,
             channelId: window.__sixtubeActiveUserChannelId,
             format: resolvedFormat,
+            framingProfile: autoFramingProfile,
             isEquirectangular: Boolean(pendingUploadedMeta.isEquirectangular),
             videoWidth: pendingUploadedMeta.width || 0,
             videoHeight: pendingUploadedMeta.height || 0,
