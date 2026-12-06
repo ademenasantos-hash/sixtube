@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1814,11 +1814,8 @@
           if (renderer) renderer.setClearColor(0x050609, 1);
           return;
         }
-        const activeSc = window.__getSixtubeSceneById(window.__sixtubeState.activeSceneId);
-        const ratioNow = (vidEl.videoWidth && vidEl.videoHeight) ? (vidEl.videoWidth / vidEl.videoHeight) : 0;
-        const is360Video = Boolean(activeSc && activeSc.isEquirectangular) || (ratioNow >= 1.85 && ratioNow <= 2.15);
         const isSpatialMode = playerState.dofMode === '3dof' || playerState.dofMode === '6dof';
-        const useSphereView = (isSpatialMode || (playerState.dofMode === '2d' && is360Video)) && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked;
+        const useSphereView = (isSpatialMode || playerState.dofMode === '2d') && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked;
         if (useSphereView) {
           if (scene && THREE) {
             scene.fog = null;
@@ -1894,7 +1891,7 @@
                 INIT_TARGET.z - INIT_CAM_POS.z
               ).normalize();
               const microRadius = 0.05;
-              camera.fov = 52;
+              camera.fov = 44;
               camera.updateProjectionMatrix();
               controls.minDistance = 0.05;
               controls.maxDistance = 0.05;
