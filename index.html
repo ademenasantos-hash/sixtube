@@ -243,13 +243,6 @@
                     <input id="playerToggleAnaglyph" type="checkbox" class="w-4 h-4 accent-rose-400 cursor-pointer" />
                   </label>
 
-                  <div class="flex flex-col gap-1 pt-1 border-t border-white/10">
-                    <div class="flex items-center justify-between text-[11px] font-semibold text-gray-300">
-                      <label for="playerYawSlider">Orientación horizontal 360°</label>
-                      <span id="playerYawValue" class="font-mono-tech text-sky-300">0°</span>
-                    </div>
-                    <input id="playerYawSlider" type="range" min="-180" max="180" step="1" value="0" class="w-full h-1.5 bg-white/20 rounded-full accent-sky-400 cursor-pointer" />
-                  </div>
                 </div>
               </div>
             </div>
@@ -2043,8 +2036,6 @@
         applyFramingForCurrentVideo();
       }
 
-      let manualYawDegOffset = 0;
-
       function computeAutoFramingByFormat(fmt, isEquirectangular = false) {
         const f = String(fmt || '6dof').toLowerCase();
         if (f === '2dof') {
@@ -2063,7 +2054,6 @@
             fov6dof: 62
           };
         }
-        // 6dof
         return {
           baseYawRad: -Math.PI / 2,
           fov2d: 48,
@@ -2073,18 +2063,17 @@
       }
 
       function getFramingForScene(sceneObj, vidEl) {
-        const stored = sceneObj && sceneObj.framingProfile ? sceneObj.framingProfile : null;
         const isEq = Boolean(
           (sceneObj && sceneObj.isEquirectangular) ||
           (vidEl && vidEl.videoWidth && vidEl.videoHeight && (vidEl.videoWidth / vidEl.videoHeight) >= 1.85 && (vidEl.videoWidth / vidEl.videoHeight) <= 2.15)
         );
-        const base = stored || computeAutoFramingByFormat(sceneObj && sceneObj.format, isEq);
-        const manualRad = (Number(manualYawDegOffset) || 0) * (Math.PI / 180);
-        const yawOffset = (Number(base.baseYawRad) || 0) + manualRad;
-        const fov2d = Number(base.fov2d) || 52;
-        const fov3dof = Number(base.fov3dof) || 54;
-        const fov6dof = Number(base.fov6dof) || 62;
-        return { yawOffset, fov2d, fov3dof, fov6dof };
+        const autoProfile = computeAutoFramingByFormat(sceneObj && sceneObj.format, isEq);
+        return {
+          yawOffset: Number(autoProfile.baseYawRad) || 0,
+          fov2d: Number(autoProfile.fov2d) || 52,
+          fov3dof: Number(autoProfile.fov3dof) || 54,
+          fov6dof: Number(autoProfile.fov6dof) || 62
+        };
       }
 
       function applyFramingForCurrentVideo() {
@@ -3753,11 +3742,6 @@
 
         const vidEl = getMediaVideoEl();
         const loader = document.getElementById('playerLoaderOverlay');
-        manualYawDegOffset = 0;
-        const yawSlider = document.getElementById('playerYawSlider');
-        const yawValEl = document.getElementById('playerYawValue');
-        if (yawSlider) yawSlider.value = '0';
-        if (yawValEl) yawValEl.textContent = '0°';
         playerState.elapsedTime = 0;
         playerState.isPlaying = true;
         const ppBtn = document.getElementById('playerPlayPauseBtn');
@@ -4042,14 +4026,6 @@
         syncExternalVideoPresentation();
       });
 
-      document.getElementById('playerYawSlider')?.addEventListener('input', e => {
-        const deg = Math.max(-180, Math.min(180, parseFloat(e.target.value) || 0));
-        manualYawDegOffset = deg;
-        const valEl = document.getElementById('playerYawValue');
-        if (valEl) valEl.textContent = `${deg}°`;
-        applyFramingForCurrentVideo();
-      });
-
       document.getElementById('playerFullscreenBtn')?.addEventListener('click', () => {
         const frame = document.getElementById('playerViewportFrame');
         if (!document.fullscreenElement) frame?.requestFullscreen().catch(() => {});
@@ -4150,10 +4126,16 @@
         const meta = await probeMediaMetadata(file);
         pendingUploadedMeta = meta;
         pendingUploadedDurationSec = meta.durationSec;
+        const fmtSelect = document.getElementById('uploadFormatSelect');
+        if (fmtSelect && meta.isEquirectangular && fmtSelect.value === '2dof') {
+          fmtSelect.value = '3dof';
+        }
+        const activeFmt = String(fmtSelect?.value || '6dof').toLowerCase();
+        const autoProf = computeAutoFramingByFormat(activeFmt, meta.isEquirectangular);
         if (hint) {
           const resTxt = meta.width && meta.height ? ` · ${meta.width}x${meta.height}` : '';
-          const typeTxt = meta.isEquirectangular ? ' · 360° detectado' : '';
-          hint.textContent = `Archivo listo: ${file.name} · ${formatDurationClock(meta.durationSec)}${resTxt}${typeTxt}`;
+          const typeTxt = meta.isEquirectangular ? ' · 360° detectado' : ' · Vídeo normal';
+          hint.textContent = `Archivo listo: ${file.name} · ${formatDurationClock(meta.durationSec)}${resTxt}${typeTxt} · Encuadre auto (${formatFormatBadge(activeFmt)}, FOV ${autoProf.fov2d}°/${autoProf.fov3dof}°)`;
         }
       });
 
