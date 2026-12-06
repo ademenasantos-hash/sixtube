@@ -2019,7 +2019,7 @@
           const geo = new THREE.SphereGeometry(28, 64, 40);
           geo.scale(-1, 1, 1);
           videoSphereMesh = new THREE.Mesh(geo, mat);
-          videoSphereMesh.rotation.y = Math.PI;
+          videoSphereMesh.rotation.y = -Math.PI / 2;
           videoSphereMesh.frustumCulled = false;
           videoSphereGroup.add(videoSphereMesh);
         } else {
