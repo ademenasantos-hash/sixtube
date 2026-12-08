@@ -3790,8 +3790,9 @@
             document.getElementById('videoEndedOverlay')?.classList.remove('hidden');
           };
           playerState.externalCorsBlocked = false;
+          const isHttpOrigin = /^https?:/i.test(String(window.location.protocol || ''));
           const isRemoteStorageUrl = /^https?:/i.test(String(sceneObj.mediaUrl || ''));
-          if (isRemoteStorageUrl) {
+          if (isHttpOrigin && isRemoteStorageUrl) {
             vidEl.crossOrigin = 'anonymous';
           } else {
             vidEl.removeAttribute('crossorigin');
