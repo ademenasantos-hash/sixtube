@@ -1819,8 +1819,9 @@
           return;
         }
         const activeSc = window.__getSixtubeSceneById(window.__sixtubeState.activeSceneId);
-        const is3dofVideo = String((activeSc && activeSc.format) || '').toLowerCase() === '3dof';
-        const useSphereView = (playerState.dofMode === '3dof' || (playerState.dofMode === '6dof' && is3dofVideo)) && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked;
+        const scFmt = String((activeSc && activeSc.format) || '').toLowerCase();
+        const is360Video = scFmt === '3dof' || scFmt === '6dof' || Boolean(activeSc && activeSc.isEquirectangular);
+        const useSphereView = is360Video && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked;
         if (useSphereView) {
           if (wrapper) {
             wrapper.style.zIndex = '6';
@@ -1898,9 +1899,28 @@
 
         if (camera && controls) {
           if (safeMode === '2d') {
-            camera.fov = 62;
-            camera.updateProjectionMatrix();
-            setCameraToDefault();
+            const scFmt2d = String((currentScene && currentScene.format) || '').toLowerCase();
+            const is360For2d = scFmt2d === '3dof' || scFmt2d === '6dof' || Boolean(currentScene && currentScene.isEquirectangular);
+            if (playerState.usingExternalVideo && is360For2d && !playerState.externalCorsBlocked) {
+              const eye = new THREE.Vector3(INIT_CAM_POS.x, INIT_CAM_POS.y, INIT_CAM_POS.z);
+              const forwardDir = new THREE.Vector3(
+                INIT_TARGET.x - INIT_CAM_POS.x,
+                INIT_TARGET.y - INIT_CAM_POS.y,
+                INIT_TARGET.z - INIT_CAM_POS.z
+              ).normalize();
+              const microRadius = 0.05;
+              const scFraming2 = getFramingForScene(currentScene, getMediaVideoEl());
+              camera.fov = scFraming2.fov3dof;
+              camera.updateProjectionMatrix();
+              controls.minDistance = 0.05;
+              controls.maxDistance = 0.05;
+              controls.target.copy(eye).addScaledVector(forwardDir, microRadius);
+              camera.position.copy(eye);
+            } else {
+              camera.fov = 62;
+              camera.updateProjectionMatrix();
+              setCameraToDefault();
+            }
             const prevDamping = controls.enableDamping;
             controls.enableDamping = false;
             controls.enableRotate = false;
