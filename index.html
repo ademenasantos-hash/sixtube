@@ -57,6 +57,14 @@
       overflow: hidden !important;
       touch-action: none !important;
     }
+    #playerBottomControlsBar {
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    #playerBottomControlsBar.sixtube-controls-hidden {
+      opacity: 0 !important;
+      transform: translateY(14px) !important;
+      pointer-events: none !important;
+    }
   </style>
 </head>
 <body class="bg-[#0f0f0f] text-[#f1f1f1] min-h-screen flex flex-col">
@@ -169,7 +177,7 @@
           </div>
 
           <!-- Barra de controles inferior del reproductor -->
-          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/80 to-transparent pt-6 pb-2.5 px-3 sm:px-4 flex flex-col gap-2 z-20">
+          <div id="playerBottomControlsBar" class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/80 to-transparent pt-6 pb-2.5 px-3 sm:px-4 flex flex-col gap-2 z-20">
             <!-- Línea de tiempo adaptada a la duración real del vídeo (oculta en directo) -->
             <div id="playerTimelineRow" class="flex items-center gap-2.5">
               <span id="playerCurrentTime" class="text-[11px] font-mono-tech text-gray-200 w-10 text-right shrink-0">00:00</span>
@@ -3656,6 +3664,7 @@
                 const tI18n = I18N[playerState.lang] || I18N.es;
                 if (endedLbl) endedLbl.textContent = `${tI18n.ended} (${formatDurationClock(activeDuration)})`;
                 document.getElementById('videoEndedOverlay')?.classList.remove('hidden');
+            if (typeof window.__syncBottomControlsVisibility === 'function') window.__syncBottomControlsVisibility(false);
               }
             }
           } else if (playerState.isPlaying && !playerState.isScrubbing) {
@@ -3666,6 +3675,7 @@
               const ppBtn = document.getElementById('playerPlayPauseBtn');
               if (ppBtn) ppBtn.textContent = '↺';
               document.getElementById('videoEndedOverlay')?.classList.remove('hidden');
+            if (typeof window.__syncBottomControlsVisibility === 'function') window.__syncBottomControlsVisibility(false);
             }
           }
           syncScrubberUI();
@@ -3798,6 +3808,9 @@
         playerState.isPlaying = true;
         const ppBtn = document.getElementById('playerPlayPauseBtn');
         if (ppBtn) ppBtn.textContent = '❚❚';
+        if (typeof window.__syncBottomControlsVisibility === 'function') {
+          window.__syncBottomControlsVisibility(true);
+        }
         document.getElementById('videoEndedOverlay')?.classList.add('hidden');
 
         if (sceneObj.mediaUrl && vidEl) {
@@ -3841,6 +3854,7 @@
             if (endedLbl) endedLbl.textContent = `${tI18n.ended} (${formatDurationClock(activeDuration)})`;
             syncScrubberUI();
             document.getElementById('videoEndedOverlay')?.classList.remove('hidden');
+            if (typeof window.__syncBottomControlsVisibility === 'function') window.__syncBottomControlsVisibility(false);
           };
           const scFmtInit = String((sceneObj && sceneObj.format) || '').toLowerCase();
           const isNormalSceneInit = scFmtInit === '2dof' && !Boolean(sceneObj && sceneObj.isEquirectangular);
@@ -3905,6 +3919,9 @@
         }
         updateLangLabels();
         syncScrubberUI();
+        if (typeof window.__syncBottomControlsVisibility === 'function') {
+          window.__syncBottomControlsVisibility(false);
+        }
       }
 
       function seekPlayerTo(targetSec) {
@@ -3993,6 +4010,9 @@
         }
         playerState.isPlaying = !playerState.isPlaying;
         if (ppBtn) ppBtn.textContent = playerState.isPlaying ? '❚❚' : '▶';
+        if (typeof window.__syncBottomControlsVisibility === 'function') {
+          window.__syncBottomControlsVisibility(playerState.isPlaying);
+        }
         const vidEl = getMediaVideoEl();
         if (playerState.usingExternalVideo && vidEl) {
           if (playerState.isPlaying) vidEl.play().catch(() => {});
@@ -4064,7 +4084,98 @@
         if (pop && !pop.contains(e.target) && e.target !== btn) {
           pop.classList.add('hidden');
           pop.classList.remove('flex');
+          scheduleHideBottomControls(700);
         }
+      });
+
+      let hideControlsTimer = null;
+      let pointerInBottomZone = false;
+
+      function isSettingsPopoverOpen() {
+        const pop = document.getElementById('playerSettingsPopover');
+        return Boolean(pop && !pop.classList.contains('hidden'));
+      }
+
+      function showBottomControlsBar() {
+        clearTimeout(hideControlsTimer);
+        const bar = document.getElementById('playerBottomControlsBar');
+        if (bar) bar.classList.remove('sixtube-controls-hidden');
+      }
+
+      function hideBottomControlsBarNow() {
+        if (!playerState.isPlaying || playerState.isScrubbing || pointerInBottomZone || isSettingsPopoverOpen()) {
+          return;
+        }
+        const pop = document.getElementById('playerSettingsPopover');
+        if (pop) {
+          pop.classList.add('hidden');
+          pop.classList.remove('flex');
+        }
+        const bar = document.getElementById('playerBottomControlsBar');
+        if (bar) bar.classList.add('sixtube-controls-hidden');
+      }
+
+      function scheduleHideBottomControls(delayMs = 900) {
+        clearTimeout(hideControlsTimer);
+        if (!playerState.isPlaying || playerState.isScrubbing || pointerInBottomZone || isSettingsPopoverOpen()) {
+          return;
+        }
+        hideControlsTimer = setTimeout(() => {
+          hideBottomControlsBarNow();
+        }, delayMs);
+      }
+
+      window.__syncBottomControlsVisibility = function (immediateHide = false) {
+        if (!playerState.isPlaying) {
+          showBottomControlsBar();
+          return;
+        }
+        if (immediateHide && !pointerInBottomZone && !isSettingsPopoverOpen() && !playerState.isScrubbing) {
+          hideBottomControlsBarNow();
+        } else {
+          scheduleHideBottomControls(1400);
+        }
+      };
+
+      const vpFrameControls = document.getElementById('playerViewportFrame');
+      const bottomBarEl = document.getElementById('playerBottomControlsBar');
+
+      vpFrameControls?.addEventListener('pointermove', e => {
+        const rect = vpFrameControls.getBoundingClientRect();
+        const bottomThreshold = Math.max(96, rect.height * 0.24);
+        const inBottom = (rect.bottom - e.clientY) <= bottomThreshold && e.clientY <= rect.bottom;
+        pointerInBottomZone = inBottom;
+        if (inBottom) {
+          showBottomControlsBar();
+        } else {
+          scheduleHideBottomControls(650);
+        }
+      });
+
+      vpFrameControls?.addEventListener('pointerdown', e => {
+        const rect = vpFrameControls.getBoundingClientRect();
+        const bottomThreshold = Math.max(96, rect.height * 0.26);
+        const inBottom = (rect.bottom - e.clientY) <= bottomThreshold && e.clientY <= rect.bottom;
+        if (inBottom) {
+          pointerInBottomZone = true;
+          showBottomControlsBar();
+          scheduleHideBottomControls(2800);
+        }
+      });
+
+      vpFrameControls?.addEventListener('pointerleave', () => {
+        pointerInBottomZone = false;
+        scheduleHideBottomControls(450);
+      });
+
+      bottomBarEl?.addEventListener('pointerenter', () => {
+        pointerInBottomZone = true;
+        showBottomControlsBar();
+      });
+
+      bottomBarEl?.addEventListener('pointerleave', () => {
+        pointerInBottomZone = false;
+        scheduleHideBottomControls(600);
       });
 
       document.getElementById('playerQualitySelect')?.addEventListener('change', e => {
