@@ -30,6 +30,33 @@
       height: 100% !important;
       touch-action: none;
     }
+    #playerViewportFrame.sixtube-pseudo-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      max-height: none !important;
+      border-radius: 0 !important;
+      border: none !important;
+      margin: 0 !important;
+      z-index: 9999 !important;
+      background-color: #000000 !important;
+    }
+    #playerViewportFrame:fullscreen,
+    #playerViewportFrame:-webkit-full-screen {
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      max-height: none !important;
+      border-radius: 0 !important;
+      border: none !important;
+      background-color: #000000 !important;
+    }
+    body.sixtube-fs-lock {
+      overflow: hidden !important;
+      touch-action: none !important;
+    }
   </style>
 </head>
 <body class="bg-[#0f0f0f] text-[#f1f1f1] min-h-screen flex flex-col">
@@ -4052,14 +4079,100 @@
         updateLangLabels();
       });
 
-      document.getElementById('playerFullscreenBtn')?.addEventListener('click', () => {
+      let isPseudoFullscreen = false;
+
+      function getNativeFullscreenElement() {
+        return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
+      }
+
+      function syncFullscreenUIState() {
         const frame = document.getElementById('playerViewportFrame');
-        if (!document.fullscreenElement) frame?.requestFullscreen().catch(() => {});
-        else document.exitFullscreen().catch(() => {});
+        const lbl = document.getElementById('lblFullscreenBtn');
+        const btn = document.getElementById('playerFullscreenBtn');
+        const active = Boolean(getNativeFullscreenElement()) || isPseudoFullscreen;
+
+        if (frame) {
+          frame.classList.toggle('sixtube-pseudo-fullscreen', isPseudoFullscreen);
+        }
+        document.body.classList.toggle('sixtube-fs-lock', active);
+        if (lbl) {
+          const t = I18N[playerState.lang] || I18N.es;
+          lbl.textContent = active ? 'Salir' : t.fullscreen;
+        }
+        if (btn) {
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        }
+        window.dispatchEvent(new Event('resize'));
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+      }
+
+      function exitAllFullscreenModes() {
+        isPseudoFullscreen = false;
+        const nativeFsEl = getNativeFullscreenElement();
+        if (nativeFsEl) {
+          const exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+          if (typeof exitFn === 'function') {
+            try {
+              const p = exitFn.call(document);
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch (_) {}
+          }
+        }
+        try {
+          if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+            screen.orientation.unlock();
+          }
+        } catch (_) {}
+        syncFullscreenUIState();
+      }
+
+      async function enterMobileOrDesktopFullscreen() {
+        const frame = document.getElementById('playerViewportFrame');
+        if (!frame) return;
+
+        const reqFn = frame.requestFullscreen || frame.webkitRequestFullscreen || frame.mozRequestFullScreen || frame.msRequestFullscreen;
+        if (typeof reqFn === 'function') {
+          try {
+            const res = reqFn.call(frame);
+            if (res && typeof res.then === 'function') {
+              await res;
+            }
+            try {
+              if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                await screen.orientation.lock('landscape').catch(() => {});
+              }
+            } catch (_) {}
+            syncFullscreenUIState();
+            return;
+          } catch (_) {
+            // Fallback a pantalla completa viewport (iOS Safari / WebView móvil)
+          }
+        }
+
+        isPseudoFullscreen = true;
+        syncFullscreenUIState();
+      }
+
+      document.getElementById('playerFullscreenBtn')?.addEventListener('click', () => {
+        const active = Boolean(getNativeFullscreenElement()) || isPseudoFullscreen;
+        if (active) {
+          exitAllFullscreenModes();
+        } else {
+          enterMobileOrDesktopFullscreen();
+        }
+      });
+
+      document.addEventListener('fullscreenchange', syncFullscreenUIState);
+      document.addEventListener('webkitfullscreenchange', syncFullscreenUIState);
+      window.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && isPseudoFullscreen) {
+          exitAllFullscreenModes();
+        }
       });
 
       document.getElementById('goHomeLogoBtn')?.addEventListener('click', () => window.__setSixtubeFeedFilter('all', ''));
       document.getElementById('backToHomeBtn')?.addEventListener('click', () => {
+        if (Boolean(getNativeFullscreenElement()) || isPseudoFullscreen) exitAllFullscreenModes();
         stopProfessorSpeech();
         const vidEl = getMediaVideoEl();
         if (vidEl) vidEl.pause();
