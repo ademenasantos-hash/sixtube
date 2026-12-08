@@ -1818,8 +1818,13 @@
           if (renderer) renderer.setClearColor(0x050609, 1);
           return;
         }
-        const isSpatialMode = playerState.dofMode === '3dof' || playerState.dofMode === '6dof';
-        const useSphereView = (isSpatialMode || playerState.dofMode === '2d') && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked;
+        const activeSc = window.__getSixtubeSceneById(window.__sixtubeState.activeSceneId);
+        const is3dofVideo = String((activeSc && activeSc.format) || '').toLowerCase() === '3dof';
+        // En vídeos subidos como 3DoF:
+        // - En modo `3dof`: se proyecta dentro de la esfera 360° con giro libre.
+        // - En modo `2d`: se muestra el vídeo plano directamente sin esfera 3D ni recorte esférico.
+        // En vídeos normales subidos como 2D (`format === '2dof'`): se muestra directamente en `<video>` plano sin tocar su reproducción.
+        const useSphereView = (playerState.dofMode === '3dof' || (playerState.dofMode === '6dof' && is3dofVideo)) && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked;
         if (useSphereView) {
           if (scene && THREE) {
             scene.fog = null;
@@ -1842,10 +1847,8 @@
           }
           if (renderer) renderer.setClearColor(0x000000, 0);
           setVideoElementBackgroundMode(vidEl, false);
-          if (!isSpatialMode) {
-            vidEl.style.transform = '';
-          }
-          vidEl.style.objectFit = playerState.dofMode === '2d' ? 'cover' : 'contain';
+          vidEl.style.transform = '';
+          vidEl.style.objectFit = 'contain';
           vidEl.style.filter = playerState.anaglyph3D ? 'url(#sixtubeAnaglyphFilter)' : '';
         }
       }
@@ -1888,26 +1891,9 @@
 
         if (camera && controls) {
           if (safeMode === '2d') {
-            if (playerState.usingExternalVideo && !playerState.externalCorsBlocked) {
-              const eye = new THREE.Vector3(INIT_CAM_POS.x, INIT_CAM_POS.y, INIT_CAM_POS.z);
-              const forwardDir = new THREE.Vector3(
-                INIT_TARGET.x - INIT_CAM_POS.x,
-                INIT_TARGET.y - INIT_CAM_POS.y,
-                INIT_TARGET.z - INIT_CAM_POS.z
-              ).normalize();
-              const microRadius = 0.05;
-              const scFraming = getFramingForScene(currentScene, getMediaVideoEl());
-              camera.fov = scFraming.fov2d;
-              camera.updateProjectionMatrix();
-              controls.minDistance = 0.05;
-              controls.maxDistance = 0.05;
-              controls.target.copy(eye).addScaledVector(forwardDir, microRadius);
-              camera.position.copy(eye);
-            } else {
-              camera.fov = 62;
-              camera.updateProjectionMatrix();
-              setCameraToDefault();
-            }
+            camera.fov = 62;
+            camera.updateProjectionMatrix();
+            setCameraToDefault();
             const prevDamping = controls.enableDamping;
             controls.enableDamping = false;
             controls.enableRotate = false;
