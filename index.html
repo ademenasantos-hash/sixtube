@@ -95,7 +95,7 @@
         <!-- Visor Volumétrico 16:9 -->
         <div id="playerViewportFrame" class="relative w-full aspect-video max-h-[68vh] rounded-2xl overflow-hidden bg-[#050609] border border-white/15 shadow-2xl">
           <div id="playerCanvasWrapper" class="absolute inset-0 w-full h-full"></div>
-          <video id="uploadedMediaVideo" playsinline class="hidden absolute inset-0 w-full h-full object-contain bg-black z-[5]"></video>
+          <video id="uploadedMediaVideo" playsinline class="hidden absolute inset-0 w-full h-full object-cover bg-transparent z-[5]"></video>
 
           <!-- Pantalla de carga -->
           <div id="playerLoaderOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-[#050609] z-20 gap-2.5">
@@ -1797,25 +1797,9 @@
           vidEl.style.opacity = '1';
           vidEl.style.pointerEvents = 'none';
           vidEl.style.zIndex = '4';
-          vidEl.style.backgroundColor = '#000000';
+          vidEl.style.backgroundColor = 'transparent';
+          vidEl.style.objectFit = playerState.dofMode === '2d' ? 'cover' : 'contain';
         }
-      }
-
-      function isCurrentVideo360(sceneObj, vidEl) {
-        if (sceneObj && String(sceneObj.format || '').toLowerCase() === '2dof' && sceneObj.isEquirectangular !== true) {
-          return false;
-        }
-        if (sceneObj && typeof sceneObj.isEquirectangular === 'boolean') {
-          return sceneObj.isEquirectangular;
-        }
-        const w = (vidEl && vidEl.videoWidth) || (sceneObj && sceneObj.videoWidth) || 0;
-        const h = (vidEl && vidEl.videoHeight) || (sceneObj && sceneObj.videoHeight) || 0;
-        if (w > 0 && h > 0) {
-          const ratio = w / h;
-          return ratio >= 1.85 && ratio <= 2.15;
-        }
-        const fmt = String((sceneObj && sceneObj.format) || '').toLowerCase();
-        return fmt === '3dof' || fmt === '6dof';
       }
 
       function syncExternalVideoPresentation() {
@@ -1834,10 +1818,8 @@
           if (renderer) renderer.setClearColor(0x050609, 1);
           return;
         }
-        const activeSc = window.__getSixtubeSceneById(window.__sixtubeState.activeSceneId);
-        const is360 = isCurrentVideo360(activeSc, vidEl);
         const isSpatialMode = playerState.dofMode === '3dof' || playerState.dofMode === '6dof';
-        const useSphereView = (isSpatialMode || (playerState.dofMode === '2d' && is360)) && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked;
+        const useSphereView = (isSpatialMode || playerState.dofMode === '2d') && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked;
         if (useSphereView) {
           if (scene && THREE) {
             scene.fog = null;
@@ -1860,8 +1842,10 @@
           }
           if (renderer) renderer.setClearColor(0x000000, 0);
           setVideoElementBackgroundMode(vidEl, false);
-          vidEl.style.transform = '';
-          vidEl.style.objectFit = 'contain';
+          if (!isSpatialMode) {
+            vidEl.style.transform = '';
+          }
+          vidEl.style.objectFit = playerState.dofMode === '2d' ? 'cover' : 'contain';
           vidEl.style.filter = playerState.anaglyph3D ? 'url(#sixtubeAnaglyphFilter)' : '';
         }
       }
@@ -1965,6 +1949,14 @@
             controls.rotateSpeed = 1.0;
           }
         }
+        const vpFrame = document.getElementById('playerViewportFrame');
+        if (vpFrame) {
+          const is2d = safeMode === '2d';
+          vpFrame.classList.toggle('bg-[#050609]', !is2d);
+          vpFrame.classList.toggle('border-white/15', !is2d);
+          vpFrame.classList.toggle('bg-transparent', is2d);
+          vpFrame.classList.toggle('border-transparent', is2d);
+        }
         syncExternalVideoPresentation();
         updateLangLabels();
       }
@@ -2057,29 +2049,26 @@
       function computeAutoFramingByFormat(fmt, isEquirectangular = false) {
         const f = String(fmt || '6dof').toLowerCase();
         if (f === '2dof') {
-          // 2D: encuadre plano completo sin distorsión esférica (o neutro 75° si entra en esfera)
           return {
-            baseYawRad: 0,
-            fov2d: 75,
-            fov3dof: 64,
-            fov6dof: 72
+            baseYawRad: isEquirectangular ? -Math.PI / 2 : 0,
+            fov2d: isEquirectangular ? 52 : 60,
+            fov3dof: 54,
+            fov6dof: 62
           };
         }
         if (f === '3dof') {
-          // 3DoF: giro angular centrado con encuadre medio de 64°
           return {
             baseYawRad: -Math.PI / 2,
-            fov2d: 64,
-            fov3dof: 64,
-            fov6dof: 72
+            fov2d: 46,
+            fov3dof: 50,
+            fov6dof: 62
           };
         }
-        // 6DoF: campo amplio de 72° para desplazamiento y paralaje espacial
         return {
           baseYawRad: -Math.PI / 2,
-          fov2d: 68,
-          fov3dof: 66,
-          fov6dof: 72
+          fov2d: 48,
+          fov3dof: 54,
+          fov6dof: 62
         };
       }
 
@@ -3775,10 +3764,7 @@
           const initialDur = Number.isFinite(sceneObj.durationSec) && sceneObj.durationSec > 0 ? sceneObj.durationSec : 60.0;
           applyDurationToTimeline(initialDur);
           vidEl.preload = 'metadata';
-          vidEl.onloadedmetadata = () => {
-            syncExternalVideoDuration(vidEl, sceneObj);
-            syncExternalVideoPresentation();
-          };
+          vidEl.onloadedmetadata = () => syncExternalVideoDuration(vidEl, sceneObj);
           vidEl.ondurationchange = () => syncExternalVideoDuration(vidEl, sceneObj);
           vidEl.onloadeddata = () => {
             syncExternalVideoDuration(vidEl, sceneObj);
@@ -4211,7 +4197,7 @@
             finalStoragePath = uploaded?.storagePath || null;
           }
 
-          const resolvedFormat = fmt;
+          const resolvedFormat = fmt === '2dof' && pendingUploadedMeta.isEquirectangular ? '3dof' : fmt;
           const autoFramingProfile = computeAutoFramingByFormat(resolvedFormat, Boolean(pendingUploadedMeta.isEquirectangular));
           const newScene = {
             id: sceneId,
