@@ -1901,6 +1901,8 @@
           if (safeMode === '2d') {
             const scFmt2d = String((currentScene && currentScene.format) || '').toLowerCase();
             const is360For2d = scFmt2d === '3dof' || scFmt2d === '6dof' || Boolean(currentScene && currentScene.isEquirectangular);
+            const prevDamping = controls.enableDamping;
+            controls.enableDamping = false;
             if (playerState.usingExternalVideo && is360For2d && !playerState.externalCorsBlocked) {
               const eye = new THREE.Vector3(INIT_CAM_POS.x, INIT_CAM_POS.y, INIT_CAM_POS.z);
               const forwardDir = new THREE.Vector3(
@@ -1914,15 +1916,14 @@
               camera.updateProjectionMatrix();
               controls.minDistance = 0.05;
               controls.maxDistance = 0.05;
-              controls.target.copy(eye).addScaledVector(forwardDir, microRadius);
               camera.position.copy(eye);
+              controls.target.copy(eye).addScaledVector(forwardDir, microRadius);
             } else {
               camera.fov = 62;
               camera.updateProjectionMatrix();
-              setCameraToDefault();
+              camera.position.set(INIT_CAM_POS.x, INIT_CAM_POS.y, INIT_CAM_POS.z);
+              controls.target.set(INIT_TARGET.x, INIT_TARGET.y, INIT_TARGET.z);
             }
-            const prevDamping = controls.enableDamping;
-            controls.enableDamping = false;
             controls.enableRotate = false;
             controls.enablePan = false;
             controls.enableZoom = false;
