@@ -111,12 +111,6 @@
             </button>
           </div>
 
-          <!-- Telemetría superior -->
-          <div class="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none z-10">
-            <span id="playerCoordsBadge" class="px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-md border border-white/10 text-[11px] font-mono-tech text-emerald-300">
-              XYZ: 0.00, 1.50, 6.00
-            </span>
-          </div>
 
           <!-- Joysticks virtuales 6DoF a mitad de pantalla (izquierda y derecha) -->
           <div id="sixdofJoysticksLayer" class="absolute inset-y-0 inset-x-0 pointer-events-none z-10 flex items-center justify-between px-3 sm:px-6">
@@ -232,16 +226,6 @@
                       <option value="it">Italiano</option>
                     </select>
                   </div>
-
-                  <label class="flex items-center justify-between gap-2 text-xs text-gray-200 cursor-pointer pt-1 border-t border-white/10">
-                    <span id="lblSettingsBeacons">Mostrar emisores HRTF</span>
-                    <input id="playerToggleBeacons" type="checkbox" class="w-4 h-4 accent-sky-400 cursor-pointer" />
-                  </label>
-
-                  <label class="flex items-center justify-between gap-2 text-xs text-gray-200 cursor-pointer pt-1 border-t border-white/10">
-                    <span id="lblSettingsAnaglyph">Anaglifo 3D (Rojo/Cian)</span>
-                    <input id="playerToggleAnaglyph" type="checkbox" class="w-4 h-4 accent-rose-400 cursor-pointer" />
-                  </label>
 
                 </div>
               </div>
@@ -3705,10 +3689,6 @@
             }
           }
 
-          const coordsBadge = document.getElementById('playerCoordsBadge');
-          if (coordsBadge) {
-            coordsBadge.textContent = `XYZ: ${camera.position.x.toFixed(2)}, ${camera.position.y.toFixed(2)}, ${camera.position.z.toFixed(2)}`;
-          }
 
           renderer.render(scene, camera);
         });
@@ -4039,15 +4019,6 @@
       document.getElementById('playerLanguageSelect')?.addEventListener('change', e => {
         playerState.lang = e.target.value;
         updateLangLabels();
-      });
-
-      document.getElementById('playerToggleBeacons')?.addEventListener('change', e => {
-        if (beaconGroup) beaconGroup.visible = e.target.checked;
-      });
-
-      document.getElementById('playerToggleAnaglyph')?.addEventListener('change', e => {
-        playerState.anaglyph3D = Boolean(e.target.checked);
-        syncExternalVideoPresentation();
       });
 
       document.getElementById('playerFullscreenBtn')?.addEventListener('click', () => {
