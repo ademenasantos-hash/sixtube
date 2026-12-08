@@ -1805,11 +1805,11 @@
       function syncExternalVideoPresentation() {
         const vidEl = getMediaVideoEl();
         const wrapper = document.getElementById('playerCanvasWrapper');
-        if (wrapper) {
-          wrapper.style.zIndex = '6';
-          wrapper.style.pointerEvents = 'auto';
-        }
         if (!playerState.usingExternalVideo || !vidEl) {
+          if (wrapper) {
+            wrapper.style.zIndex = '6';
+            wrapper.style.pointerEvents = 'auto';
+          }
           if (videoSphereGroup) videoSphereGroup.visible = false;
           if (scene && THREE) {
             scene.background = new THREE.Color(0x050609);
@@ -1820,12 +1820,12 @@
         }
         const activeSc = window.__getSixtubeSceneById(window.__sixtubeState.activeSceneId);
         const is3dofVideo = String((activeSc && activeSc.format) || '').toLowerCase() === '3dof';
-        // En vídeos subidos como 3DoF:
-        // - En modo `3dof`: se proyecta dentro de la esfera 360° con giro libre.
-        // - En modo `2d`: se muestra el vídeo plano directamente sin esfera 3D ni recorte esférico.
-        // En vídeos normales subidos como 2D (`format === '2dof'`): se muestra directamente en `<video>` plano sin tocar su reproducción.
         const useSphereView = (playerState.dofMode === '3dof' || (playerState.dofMode === '6dof' && is3dofVideo)) && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked;
         if (useSphereView) {
+          if (wrapper) {
+            wrapper.style.zIndex = '6';
+            wrapper.style.pointerEvents = 'auto';
+          }
           if (scene && THREE) {
             scene.fog = null;
             scene.background = new THREE.Color(0x050609);
@@ -1840,6 +1840,10 @@
             videoSphereMesh.material.uniforms.uAnaglyph.value = playerState.anaglyph3D ? 1.0 : 0.0;
           }
         } else {
+          if (wrapper) {
+            wrapper.style.zIndex = '1';
+            wrapper.style.pointerEvents = 'none';
+          }
           if (videoSphereGroup) videoSphereGroup.visible = false;
           if (scene) {
             scene.fog = null;
@@ -1847,8 +1851,11 @@
           }
           if (renderer) renderer.setClearColor(0x000000, 0);
           setVideoElementBackgroundMode(vidEl, false);
+          vidEl.style.zIndex = '5';
+          vidEl.style.opacity = '1';
           vidEl.style.transform = '';
           vidEl.style.objectFit = 'contain';
+          vidEl.style.backgroundColor = '#000000';
           vidEl.style.filter = playerState.anaglyph3D ? 'url(#sixtubeAnaglyphFilter)' : '';
         }
       }
