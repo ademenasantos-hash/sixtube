@@ -1884,7 +1884,7 @@
           volumetric6DoFGroup.visible = true;
           if (externalVideoTexture) externalVideoTexture.needsUpdate = true;
           if (volumetric6DoFMesh.material && volumetric6DoFMesh.material.uniforms) {
-            volumetric6DoFMesh.material.uniforms.uKeyBlack.value = playerState.dofMode === '2d' ? 0.0 : 1.0;
+            volumetric6DoFMesh.material.uniforms.uReliefScale.value = playerState.dofMode === '2d' ? 0.0 : 0.42;
           }
         } else {
           if (volumetric6DoFGroup) volumetric6DoFGroup.visible = false;
@@ -2129,43 +2129,49 @@
           externalVideoTexture.generateMipmaps = false;
         }
         const aspect = (vidEl.videoWidth && vidEl.videoHeight) ? (vidEl.videoWidth / vidEl.videoHeight) : (16 / 9);
-        const planeH = 3.2;
-        const planeW = Math.max(1.6, Math.min(6.4, planeH * aspect));
+        const planeH = 3.4;
+        const planeW = Math.max(1.8, Math.min(6.6, planeH * aspect));
 
         const mat = new THREE.ShaderMaterial({
           uniforms: {
             uMap: { value: externalVideoTexture },
-            uKeyBlack: { value: playerState.dofMode === '2d' ? 0.0 : 1.0 }
+            uReliefScale: { value: playerState.dofMode === '2d' ? 0.0 : 0.42 },
+            uCamOffset: { value: new THREE.Vector2(0, 0) }
           },
           vertexShader: `
+            uniform sampler2D uMap;
+            uniform float uReliefScale;
+            uniform vec2 uCamOffset;
             varying vec2 vUv;
             void main() {
               vUv = uv;
-              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+              vec3 pos = position;
+              if (uReliefScale > 0.001) {
+                vec4 tex = texture2D(uMap, uv);
+                float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+                vec2 centerDelta = uv - vec2(0.5, 0.42);
+                float radialMask = 1.0 - smoothstep(0.15, 0.65, length(centerDelta));
+                pos.z += lum * uReliefScale * (0.35 + 0.65 * radialMask);
+                pos.xy += uCamOffset * (0.08 + 0.14 * lum);
+              }
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
             }
           `,
           fragmentShader: `
             uniform sampler2D uMap;
-            uniform float uKeyBlack;
             varying vec2 vUv;
             void main() {
               vec4 col = texture2D(uMap, vUv);
-              if (uKeyBlack > 0.5) {
-                float lum = max(col.r, max(col.g, col.b));
-                float alpha = smoothstep(0.03, 0.16, lum);
-                gl_FragColor = vec4(col.rgb, alpha);
-              } else {
-                gl_FragColor = vec4(col.rgb, 1.0);
-              }
+              gl_FragColor = vec4(col.rgb, 1.0);
             }
           `,
-          transparent: true,
-          depthWrite: false,
+          transparent: false,
+          depthWrite: true,
           side: THREE.DoubleSide,
           fog: false
         });
 
-        const geo = new THREE.PlaneGeometry(planeW, planeH, 1, 1);
+        const geo = new THREE.PlaneGeometry(planeW, planeH, 64, 64);
         if (!volumetric6DoFMesh) {
           volumetric6DoFMesh = new THREE.Mesh(geo, mat);
           volumetric6DoFMesh.frustumCulled = false;
@@ -3726,10 +3732,18 @@
             if (externalVideoTexture && vEl && vEl.readyState >= 2) {
               externalVideoTexture.needsUpdate = true;
             }
-          } else if (volumetric6DoFGroup && volumetric6DoFGroup.visible) {
+          } else if (volumetric6DoFGroup && volumetric6DoFGroup.visible && camera) {
             const vEl = getMediaVideoEl();
             if (externalVideoTexture && vEl && vEl.readyState >= 2) {
               externalVideoTexture.needsUpdate = true;
+            }
+            if (volumetric6DoFMesh && volumetric6DoFMesh.material && volumetric6DoFMesh.material.uniforms) {
+              const is2dVol = playerState.dofMode === '2d';
+              volumetric6DoFMesh.material.uniforms.uReliefScale.value = is2dVol ? 0.0 : 0.42;
+              volumetric6DoFMesh.material.uniforms.uCamOffset.value.set(
+                is2dVol ? 0 : Math.max(-1.5, Math.min(1.5, camera.position.x - INIT_CAM_POS.x)),
+                is2dVol ? 0 : Math.max(-1.5, Math.min(1.5, camera.position.y - INIT_CAM_POS.y))
+              );
             }
           } else if (playerState.usingExternalVideo && playerState.externalCorsBlocked && camera && controls) {
             const vEl = getMediaVideoEl();
