@@ -1510,6 +1510,8 @@
       let lectureGroup = null;
       let videoSphereGroup = null;
       let videoSphereMesh = null;
+      let volumetric6DoFGroup = null;
+      let volumetric6DoFMesh = null;
       let externalVideoTexture = null;
 
       let activeDuration = 60.0;
@@ -1839,10 +1841,15 @@
         }
         const activeSc = window.__getSixtubeSceneById(window.__sixtubeState.activeSceneId);
         const scFmt = String((activeSc && activeSc.format) || '').toLowerCase();
-        const isNormalVideo = scFmt === '2dof' && !(activeSc && activeSc.isEquirectangular);
-        const is360Video = !isNormalVideo && (scFmt === '3dof' || scFmt === '6dof' || Boolean(activeSc && activeSc.isEquirectangular));
+        const isEqSc = Boolean(activeSc && activeSc.isEquirectangular);
+        const isNormalVideo = scFmt === '2dof' && !isEqSc;
+        const isVolumetric6DoFVideo = scFmt === '6dof' && !isEqSc;
+        const is360Video = !isNormalVideo && !isVolumetric6DoFVideo && (scFmt === '3dof' || isEqSc);
         const useSphereView = is360Video && videoSphereGroup && videoSphereMesh && !playerState.externalCorsBlocked;
+        const useVolumetric6DoFView = isVolumetric6DoFVideo && volumetric6DoFGroup && volumetric6DoFMesh && !playerState.externalCorsBlocked;
+
         if (useSphereView) {
+          if (volumetric6DoFGroup) volumetric6DoFGroup.visible = false;
           if (wrapper) {
             wrapper.style.zIndex = '6';
             wrapper.style.pointerEvents = 'auto';
@@ -1860,7 +1867,27 @@
           if (videoSphereMesh.material && videoSphereMesh.material.uniforms) {
             videoSphereMesh.material.uniforms.uAnaglyph.value = playerState.anaglyph3D ? 1.0 : 0.0;
           }
+        } else if (useVolumetric6DoFView) {
+          if (videoSphereGroup) videoSphereGroup.visible = false;
+          if (wrapper) {
+            wrapper.style.zIndex = '6';
+            wrapper.style.pointerEvents = 'auto';
+          }
+          if (scene && THREE) {
+            scene.fog = null;
+            scene.background = new THREE.Color(0x050609);
+          }
+          if (renderer) renderer.setClearColor(0x050609, 1);
+          vidEl.style.filter = '';
+          vidEl.style.transform = '';
+          setVideoElementBackgroundMode(vidEl, true);
+          volumetric6DoFGroup.visible = true;
+          if (externalVideoTexture) externalVideoTexture.needsUpdate = true;
+          if (volumetric6DoFMesh.material && volumetric6DoFMesh.material.uniforms) {
+            volumetric6DoFMesh.material.uniforms.uKeyBlack.value = playerState.dofMode === '2d' ? 0.0 : 1.0;
+          }
         } else {
+          if (volumetric6DoFGroup) volumetric6DoFGroup.visible = false;
           if (wrapper) {
             wrapper.style.zIndex = '6';
             wrapper.style.pointerEvents = 'auto';
@@ -1938,6 +1965,11 @@
               controls.maxDistance = 0.05;
               camera.position.copy(eye);
               controls.target.copy(eye).addScaledVector(forwardDir, microRadius);
+            } else if (playerState.usingExternalVideo && scFmt2d === '6dof' && !(currentScene && currentScene.isEquirectangular)) {
+              camera.fov = 52;
+              camera.updateProjectionMatrix();
+              camera.position.set(0.0, 1.15, 4.35);
+              controls.target.set(0.0, 1.15, 0.0);
             } else {
               camera.fov = 62;
               camera.updateProjectionMatrix();
@@ -2078,6 +2110,72 @@
           videoSphereMesh.material = mat;
         }
         applyFramingForCurrentVideo();
+        setupExternalVolumetric6DoF(vidEl);
+      }
+
+      function setupExternalVolumetric6DoF(vidEl) {
+        if (!scene || !THREE || !vidEl) return;
+        if (!volumetric6DoFGroup) {
+          volumetric6DoFGroup = new THREE.Group();
+          volumetric6DoFGroup.position.set(0, 1.15, 0);
+          volumetric6DoFGroup.visible = false;
+          scene.add(volumetric6DoFGroup);
+        }
+        if (!externalVideoTexture) {
+          externalVideoTexture = new THREE.VideoTexture(vidEl);
+          externalVideoTexture.colorSpace = THREE.SRGBColorSpace;
+          externalVideoTexture.minFilter = THREE.LinearFilter;
+          externalVideoTexture.magFilter = THREE.LinearFilter;
+          externalVideoTexture.generateMipmaps = false;
+        }
+        const aspect = (vidEl.videoWidth && vidEl.videoHeight) ? (vidEl.videoWidth / vidEl.videoHeight) : (16 / 9);
+        const planeH = 3.2;
+        const planeW = Math.max(1.6, Math.min(6.4, planeH * aspect));
+
+        const mat = new THREE.ShaderMaterial({
+          uniforms: {
+            uMap: { value: externalVideoTexture },
+            uKeyBlack: { value: playerState.dofMode === '2d' ? 0.0 : 1.0 }
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform sampler2D uMap;
+            uniform float uKeyBlack;
+            varying vec2 vUv;
+            void main() {
+              vec4 col = texture2D(uMap, vUv);
+              if (uKeyBlack > 0.5) {
+                float lum = max(col.r, max(col.g, col.b));
+                float alpha = smoothstep(0.03, 0.16, lum);
+                gl_FragColor = vec4(col.rgb, alpha);
+              } else {
+                gl_FragColor = vec4(col.rgb, 1.0);
+              }
+            }
+          `,
+          transparent: true,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          fog: false
+        });
+
+        const geo = new THREE.PlaneGeometry(planeW, planeH, 1, 1);
+        if (!volumetric6DoFMesh) {
+          volumetric6DoFMesh = new THREE.Mesh(geo, mat);
+          volumetric6DoFMesh.frustumCulled = false;
+          volumetric6DoFGroup.add(volumetric6DoFMesh);
+        } else {
+          if (volumetric6DoFMesh.geometry) volumetric6DoFMesh.geometry.dispose();
+          if (volumetric6DoFMesh.material) volumetric6DoFMesh.material.dispose();
+          volumetric6DoFMesh.geometry = geo;
+          volumetric6DoFMesh.material = mat;
+        }
       }
 
       function computeAutoFramingByFormat(fmt, isEquirectangular = false) {
@@ -2153,7 +2251,12 @@
         if (dogsGroup) dogsGroup.visible = playerState.currentSceneType === 'dog';
         if (concertGroup) concertGroup.visible = playerState.currentSceneType === 'concert';
         if (lectureGroup) lectureGroup.visible = playerState.currentSceneType === 'lecture';
-        if (videoSphereGroup) videoSphereGroup.visible = playerState.currentSceneType === 'external_video' && !playerState.externalCorsBlocked;
+        const envSc = sceneObj || window.__getSixtubeSceneById(window.__sixtubeState.activeSceneId);
+        const envFmt = String((envSc && envSc.format) || '').toLowerCase();
+        const envIsEq = Boolean(envSc && envSc.isEquirectangular);
+        const envIsVol6DoF = playerState.currentSceneType === 'external_video' && envFmt === '6dof' && !envIsEq && !playerState.externalCorsBlocked;
+        if (videoSphereGroup) videoSphereGroup.visible = playerState.currentSceneType === 'external_video' && !envIsVol6DoF && !playerState.externalCorsBlocked;
+        if (volumetric6DoFGroup) volumetric6DoFGroup.visible = envIsVol6DoF;
       }
 
       function hashFloat(seed) {
@@ -3619,6 +3722,11 @@
           }
           if (videoSphereGroup && videoSphereGroup.visible && camera) {
             videoSphereGroup.position.copy(camera.position);
+            const vEl = getMediaVideoEl();
+            if (externalVideoTexture && vEl && vEl.readyState >= 2) {
+              externalVideoTexture.needsUpdate = true;
+            }
+          } else if (volumetric6DoFGroup && volumetric6DoFGroup.visible) {
             const vEl = getMediaVideoEl();
             if (externalVideoTexture && vEl && vEl.readyState >= 2) {
               externalVideoTexture.needsUpdate = true;
